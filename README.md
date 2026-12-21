@@ -4,6 +4,8 @@ A booking page promises appointments from 13:00 to 18:00. Your test expects twen
 
 BookingSpec checks **which appointments** a scheduler returned. It compares timestamps against a local schedule, then reports missing, unexpected and duplicate starts. Use it with saved JSON, an adapter that streams results from another language, or Python tests.
 
+[20 slots expected, 20 returned. Four were wrong.](articles/cal-diy-appointments.md) See why moving the opening time an hour later made an 18:45 appointment appear in Cal.diy, then replay the recorded result with BookingSpec.
+
 ## Try it locally
 
 Use Python 3.9 or later. To try the [development preview](https://github.com/mailaustin37/bookingspec/releases/tag/v0.1.0.dev1), run these commands in an active virtual environment.
