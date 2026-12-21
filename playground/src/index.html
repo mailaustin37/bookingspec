@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="mark.svg" />
+    <title>BookingSpec Playground</title>
+    <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <defs>
+        <symbol id="book" viewBox="0 0 24 24">
+          <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+        </symbol>
+        <symbol id="outside" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14" /></symbol>
+        <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" /></symbol>
+        <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M3.5 10A8.7 8.7 0 1 1 5 18M3 4v6h6" /></symbol>
+        <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="cal" viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="16" rx="3" />
+          <path d="M7 3v4m10-4v4M3 11h18M7 16h3" />
+        </symbol>
+        <symbol id="clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M12 6v6l4 2" />
+        </symbol>
+        <symbol id="dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></symbol>
+        <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+        <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6" /></symbol>
+      </defs>
+    </svg>
+    <header>
+      <nav class="wrap">
+        <div class="brand">
+          <img src="mark.svg" width="36" height="36" alt="" />BookingSpec<span class="slash">/</span
+          ><span class="subbrand">Playground</span>
+        </div>
+        <div class="navlinks">
+          <a
+            href="https://github.com/mailaustin37/bookingspec/blob/main/articles/cal-diy-appointments.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            ><svg><use href="#book" /></svg><span>Read <span class="wide">the </span>article</span></a
+          >
+          <a href="https://github.com/mailaustin37/bookingspec" target="_blank" rel="noopener noreferrer"
+            >GitHub <svg class="small"><use href="#outside" /></svg
+          ></a>
+        </div>
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1 id="question">Where did <em>13:00</em> go?</h1>
+          <p id="context">Compare Cal.diy’s 15-minute slots across the clock change in New York.</p>
+        </div>
+        <button id="edit" class="action" disabled>
+          <svg><use href="#code" /></svg><span>Try your own JSON</span>
+        </button>
+      </div>
+      <section class="workbench" aria-label="Schedule comparison">
+        <div class="controls">
+          <div id="presets">
+            <div class="modes" role="group" aria-label="Cal.diy revision">
+              <button id="baseline" aria-pressed="true">Original</button>
+              <button id="proposed" aria-pressed="false">Proposed fix</button>
+            </div>
+            <label class="pick"
+              ><svg><use href="#cal" /></svg
+              ><select id="date" aria-label="Sunday in New York">
+                <option value="2026-03-01">1 Mar 2026</option>
+                <option value="2026-03-08" selected>8 Mar 2026</option>
+                <option value="2026-03-15">15 Mar 2026</option></select
+              ><svg class="small"><use href="#down" /></svg
+            ></label>
+            <label class="pick" title="Working hours in New York"
+              ><svg><use href="#clock" /></svg
+              ><select id="opens" aria-label="Working hours in New York">
+                <option value="12:00">12:00 to 18:00</option>
+                <option value="13:00" selected>13:00 to 18:00</option></select
+              ><svg class="small"><use href="#down" /></svg
+            ></label>
+          </div>
+          <div id="custom" hidden><strong>Custom schedule</strong><span id="customname"></span></div>
+          <button
+            id="reset"
+            title="Return to the original New York example"
+            aria-label="Reset to the original example"
+            class="reset"
+          >
+            <svg><use href="#reset-icon" /></svg><span>Reset</span>
+          </button>
+        </div>
+        <div id="wait" class="wait" role="status">Loading BookingSpec on this device…</div>
+        <noscript>Enable JavaScript to run the local Python checker.</noscript>
+        <div id="results" hidden>
+          <div class="panel">
+            <div class="paneltop">
+              <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
+              <div class="time" role="group" aria-label="Display times in">
+                <button id="local" aria-pressed="true">New York</button
+                ><button id="utc" aria-pressed="false">UTC</button>
+              </div>
+            </div>
+            <div id="visual">
+              <div class="timeline">
+                <div class="labels">
+                  <span></span>
+                  <div>Expected <b id="expected"></b></div>
+                  <div>Returned <b id="observed"></b></div>
+                </div>
+                <div
+                  id="track"
+                  class="track"
+                  role="group"
+                  aria-label="Appointment times. Use left and right arrows to inspect slots."
+                ></div>
+              </div>
+              <div class="legend">
+                <span><i class="swatch match"></i><span id="matched"></span></span
+                ><span><i class="swatch minus"></i><span id="missing"></span></span
+                ><span><i class="swatch plus"></i><span id="extra"></span></span>
+              </div>
+            </div>
+            <div id="plain" hidden></div>
+          </div>
+          <div class="detail" id="detail">
+            <div class="inspect">
+              <div class="stepper">
+                <button aria-label="Previous slot" id="prev">
+                  <svg><use href="#down" /></svg></button
+                ><strong id="inspectTime"></strong
+                ><button aria-label="Next slot" id="next">
+                  <svg><use href="#down" /></svg>
+                </button>
+              </div>
+              <span class="tag" id="inspectTag"></span>
+            </div>
+            <p id="explain" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+      <div id="summary" hidden>
+        <div class="bar">
+          <h2 id="head">What changed?</h2>
+          <button class="linkbtn" id="download">
+            <svg><use href="#dl" /></svg>Download case
+          </button>
+        </div>
+        <p id="summaryText"></p>
+        <div id="differences"></div>
+      </div>
+      <details id="origin">
+        <summary>How was this checked?</summary>
+        <p>
+          The original and proposed results come from local runs of Cal.diy’s working-hours and slot
+          functions with the process set to UTC. Each uses the same empty calendar, 15-minute grid and 18:00
+          closing time. No live appointments were made.
+        </p>
+        <p>
+          Switch between
+          <a
+            href="https://github.com/calcom/cal.diy/blob/ae027bb70e694e2d2c44569f398d6cbcee0389b1/packages/features/schedules/lib/date-ranges.ts#L64-L74"
+            target="_blank"
+            rel="noreferrer"
+            >the original code</a
+          >
+          and
+          <a href="https://github.com/calcom/cal.diy/pull/30398" target="_blank" rel="noreferrer"
+            >the proposed change</a
+          >
+          to load their recorded starts. BookingSpec runs locally in your browser and calculates the
+          expected starts from the declared schedule. A match applies only to the selected case.
+        </p>
+        <p>
+          Use the JSON editor to change the schedule or supply your own results. Download a case and run
+          <code>bookingspec check</code> with its filename to repeat the check locally.
+        </p>
+      </details>
+      <footer>
+        <span>BookingSpec 0.1.0.dev1</span>
+        <a href="./licenses/">Licences</a>
+        <span>Runs on your device</span>
+      </footer>
+    </main>
+    <dialog id="editor" aria-labelledby="dialogTitle">
+      <form id="customForm">
+        <div class="bar">
+          <h2 id="dialogTitle">Check your own schedule</h2>
+          <button id="cancel" type="button" aria-label="Close editor">
+            <svg><use href="#close" /></svg>
+          </button>
+        </div>
+        <p>
+          Use invented data. Paste a BookingSpec case with timestamps from your scheduler. It stays in this
+          tab.
+        </p>
+        <textarea
+          id="source"
+          aria-label="BookingSpec case in JSON"
+          autocomplete="off"
+          spellcheck="false"
+          autocapitalize="off"
+          aria-describedby="problem"
+        ></textarea>
+        <p id="problem" role="alert"></p>
+        <div class="bar">
+          <button class="linkbtn" id="reload" type="button">Restore input</button
+          ><button class="action" id="apply" type="submit">
+            Check schedule <svg><use href="#check" /></svg>
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="app.mjs"></script>
+  </body>
+</html>

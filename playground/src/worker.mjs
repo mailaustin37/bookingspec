@@ -1,0 +1,18 @@
+import { loadPyodide } from "./runtime/pyodide.mjs";
+import { connect } from "./engine.mjs";
+async function start() {
+  const [py, bytes] = await Promise.all([
+    loadPyodide({ indexURL: new URL("./runtime/", import.meta.url).href }),
+    fetch("./runtime/engine.zip").then((r) => r.arrayBuffer()),
+  ]);
+  const compare = connect(py, new Uint8Array(bytes));
+  self.onmessage = ({ data: { id, raw } }) => {
+    try {
+      self.postMessage({ id, ...compare(raw) });
+    } catch {
+      self.postMessage({ id, error: "The check failed. Reset the example or check your input." });
+    }
+  };
+  self.postMessage({ ready: true });
+}
+start().catch(() => self.postMessage({ failed: true }));

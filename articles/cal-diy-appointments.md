@@ -45,7 +45,9 @@ In [PR #30398](https://github.com/calcom/cal.diy/pull/30398), arinpr proposed [b
 
 ## Try it with the recorded result
 
-After [installing the development preview](https://github.com/mailaustin37/bookingspec/tree/v0.1.0.dev1#try-it-locally), run these commands in a new directory.
+[Open the BookingSpec playground](https://mailaustin37.github.io/bookingspec/) and select the 18:45 slot on 8 March. Switch from **Original** to **Proposed fix**. What happened to 18:45? The count stays at 20, but the four starts at or after closing disappear and the missing 13:00 hour returns.
+
+To repeat the check from the command line, [install the development preview](https://github.com/mailaustin37/bookingspec/tree/v0.1.0.dev1#try-it-locally) and run these commands in a new directory.
 
 ```sh
 bookingspec example new-york > new-york.json
