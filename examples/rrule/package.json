@@ -1,0 +1,6 @@
+{
+  "name": "bookingspec-rrule-example",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": { "rrule": "2.8.1" }
+}

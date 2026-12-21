@@ -1,0 +1,4 @@
+include LICENSE README.md pyproject.toml
+include examples/rrule/capture.cjs examples/rrule/package.json examples/rrule/package-lock.json examples/rrule/README.md
+recursive-include tests *.py
+recursive-include bookingspec/samples *.json

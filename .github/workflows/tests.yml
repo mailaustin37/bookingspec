@@ -1,0 +1,42 @@
+name: BookingSpec tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        python: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - os: windows-latest
+            python: "3.13"
+          - os: macos-latest
+            python: "3.13"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install and run tests
+        run: |
+          python -m pip install .
+          python -B -m unittest discover -v
+      - name: Check the installed command outside the repository
+        shell: bash
+        run: |
+          cd "$(mktemp -d)"
+          bookingspec --version
+          bookingspec demo
+          bookingspec example london-control | bookingspec check -
+          bookingspec example london > case.json
+          status=0
+          bookingspec check case.json --json > report.json || status=$?
+          test "$status" = 1
+          python -c "import json; assert json.load(open('report.json'))['missing'] == ['2026-03-30T08:00:00Z']"

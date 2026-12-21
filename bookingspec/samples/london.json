@@ -1,0 +1,10 @@
+{
+  "kind": "recurrence",
+  "zone": "Europe/London",
+  "start": "2026-03-23T09:00",
+  "frequency": "weekly",
+  "until": "2026-03-30T08:00:00Z",
+  "observed": [
+    "2026-03-23T09:00:00Z"
+  ]
+}
