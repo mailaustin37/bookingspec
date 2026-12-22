@@ -40,6 +40,7 @@
         </div>
         <div class="navlinks">
           <a
+            id="article"
             href="https://github.com/mailaustin37/bookingspec/blob/main/articles/cal-diy-appointments.md"
             target="_blank"
             rel="noopener noreferrer"
@@ -52,6 +53,10 @@
       </nav>
     </header>
     <main class="wrap">
+      <div class="examples" role="group" aria-label="Recorded examples">
+        <a href="#cal-diy" id="calExample" aria-current="page">Cal.diy slots</a>
+        <a href="#apscheduler" id="apsExample">APScheduler reminders</a>
+      </div>
       <div class="intro">
         <div>
           <h1 id="question">Where did <em>13:00</em> go?</h1>
@@ -83,6 +88,18 @@
                 <option value="13:00" selected>13:00 to 18:00</option></select
               ><svg class="small"><use href="#down" /></svg
             ></label>
+          </div>
+          <div id="reminders" hidden>
+            <div class="modes" role="group" aria-label="Reminder result">
+              <button id="pr" aria-pressed="true">PR #1147</button>
+              <button id="elapsed" aria-pressed="false">Add 24 hours</button>
+              <button id="patched" aria-pressed="false">Proposed fix</button>
+            </div>
+            <label class="pick">
+              <svg><use href="#clock" /></svg>
+              <select id="reminder" aria-label="Daily reminder in Chatham"></select>
+              <svg class="small"><use href="#down" /></svg>
+            </label>
           </div>
           <div id="custom" hidden><strong>Custom schedule</strong><span id="customname"></span></div>
           <button
@@ -125,7 +142,17 @@
                 ><span><i class="swatch plus"></i><span id="extra"></span></span>
               </div>
             </div>
+            <div id="daily" hidden>
+              <table aria-label="Daily reminder comparison">
+                <thead><tr id="days"></tr></thead>
+                <tbody><tr id="planned"></tr><tr id="returned"></tr></tbody>
+              </table>
+            </div>
             <div id="plain" hidden></div>
+          </div>
+          <div class="detail" id="dailyDetail" hidden>
+            <strong id="interval"></strong>
+            <p id="readout" aria-live="polite"></p>
           </div>
           <div class="detail" id="detail">
             <div class="inspect">
@@ -155,26 +182,42 @@
       </div>
       <details id="origin">
         <summary>How was this checked?</summary>
-        <p>
-          The original and proposed results come from local runs of Cal.diy’s working-hours and slot
-          functions with the process set to UTC. Each uses the same empty calendar, 15-minute grid and 18:00
-          closing time. No live appointments were made.
-        </p>
-        <p>
-          Switch between
-          <a
-            href="https://github.com/calcom/cal.diy/blob/ae027bb70e694e2d2c44569f398d6cbcee0389b1/packages/features/schedules/lib/date-ranges.ts#L64-L74"
-            target="_blank"
-            rel="noreferrer"
-            >the original code</a
-          >
-          and
-          <a href="https://github.com/calcom/cal.diy/pull/30398" target="_blank" rel="noreferrer"
-            >the proposed change</a
-          >
-          to load their recorded starts. BookingSpec runs locally in your browser and calculates the
-          expected starts from the declared schedule. A match applies only to the selected case.
-        </p>
+        <div id="calOrigin">
+          <p>
+            The original and proposed results come from local runs of Cal.diy’s working-hours and slot
+            functions with the process set to UTC. Each uses the same empty calendar, 15-minute grid and 18:00
+            closing time. No live appointments were made.
+          </p>
+          <p>
+            Switch between
+            <a
+              href="https://github.com/calcom/cal.diy/blob/ae027bb70e694e2d2c44569f398d6cbcee0389b1/packages/features/schedules/lib/date-ranges.ts#L64-L74"
+              target="_blank"
+              rel="noreferrer"
+              >the original code</a
+            >
+            and
+            <a href="https://github.com/calcom/cal.diy/pull/30398" target="_blank" rel="noreferrer"
+              >the proposed change</a
+            >
+            to load their recorded starts. BookingSpec runs locally in your browser and calculates the
+            expected starts from the declared schedule. A match applies only to the selected case.
+          </p>
+        </div>
+        <div id="apsOrigin" hidden>
+          <p>
+            The PR and proposed fix replay separate local runs of APScheduler’s CronTrigger on
+            <a href="https://github.com/agronholm/apscheduler/commit/27529ddf4190a34ae63294b3c5d97552d61e6f92">27529dd</a>
+            before and after applying the
+            <a href="https://github.com/agronholm/apscheduler/pull/1147#pullrequestreview-6451692694">proposed correction</a>.
+            No reminders were sent. Add 24 hours inserts a deliberately late Sunday run for comparison.
+          </p>
+          <p>
+            Each time from 03:45 to 03:59 is a separate daily schedule in Pacific/Chatham.
+            BookingSpec works out the expected starts in this browser. A separate check stepped through
+            every minute in UTC and converted it to local time to verify which starts existed.
+          </p>
+        </div>
         <p>
           Use the JSON editor to change the schedule or supply your own results. Download a case and run
           <code>bookingspec check</code> with its filename to repeat the check locally.

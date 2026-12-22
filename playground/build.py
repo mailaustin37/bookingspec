@@ -76,6 +76,7 @@ for file in (
     "index.html",
     "style.css",
     "app.mjs",
+    "chatham.mjs",
     "engine.mjs",
     "worker.mjs",
     "mark.svg",
@@ -84,4 +85,5 @@ for file in (
 ):
     shutil.copyfile(Path("src", file), out / file)
 shutil.copyfile("inputs/recordings.json", out / "recordings.json")
-print("Built the BookingSpec playground with 12 recorded schedules.")
+shutil.copyfile("inputs/chatham.json", out / "chatham.json")
+print("Built the BookingSpec playground with Cal.diy and APScheduler recordings.")

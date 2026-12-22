@@ -1,3 +1,5 @@
+import { reminderCase, reminderDays } from "./chatham.mjs";
+
 const byId = (id) => document.getElementById(id);
 const show = (id, visible) => {
   byId(id).hidden = !visible;
@@ -16,6 +18,9 @@ const two = (n) => String(n).padStart(2, "0");
 const at = (minutes) => two(Math.floor(minutes / 60) % 24) + ":" + two(minutes % 60);
 const editor = byId("editor");
 let cases,
+  chatham,
+  example,
+  mode = "pr",
   revision = "baseline",
   utc = false,
   data,
@@ -25,14 +30,42 @@ let cases,
   worker;
 const key = () => [revision, byId("date").value, byId("opens").value].join("/");
 const clock = (row) => (utc ? row[0] : row[1]).slice(11, 16);
+const modes = ["pr", "elapsed", "patched"];
+const isChatham = () => example === "apscheduler";
+const chathamContext =
+  "A daily reminder in the Chatham Islands. On 27 September 2026, the clock jumped from 02:44:59 to 03:45:00.";
+const newYorkContext = byId("context").textContent;
+function chooseExample() {
+  example = location.hash === "#apscheduler" ? "apscheduler" : "cal-diy";
+  const aps = isChatham();
+  text("question", aps ? "Where did Sunday’s 03:45 go?" : "Where did 13:00 go?");
+  text("context", aps ? chathamContext : newYorkContext);
+  byId(aps ? "apsExample" : "calExample").setAttribute("aria-current", "page");
+  byId(aps ? "calExample" : "apsExample").removeAttribute("aria-current");
+  const slug = aps ? "apscheduler-chatham" : "cal-diy-appointments";
+  byId("article").href = "https://github.com/mailaustin37/bookingspec/blob/main/articles/" + slug + ".md";
+  document.title = (aps ? "APScheduler reminders" : "Cal.diy slots") + " | BookingSpec Playground";
+  byId("reset").title = aps ? "Reset the Chatham example" : "Reset the New York example";
+  show("calOrigin", !aps);
+  show("apsOrigin", aps);
+  show("custom", false);
+  show("presets", !aps);
+  show("reminders", aps);
+  byId("origin").open = false;
+  if (editor.open) editor.close();
+  defaults();
+  preset();
+}
 const defaults = () => {
+  mode = "pr";
+  byId("reminder").value = "03:45";
   byId("date").value = "2026-03-08";
   byId("opens").value = "13:00";
   revision = "baseline";
   utc = false;
 };
 function busy(yes) {
-  for (const id of ["baseline", "proposed", "date", "opens", "edit", "apply", "reset", "download"])
+  for (const id of ["baseline", "proposed", "date", "opens", "edit", "apply", "reset", "download", "reminder", ...modes])
     byId(id).disabled = yes;
 }
 function fail() {
@@ -44,7 +77,7 @@ function fail() {
   if (editor.open) editor.close();
   text(
     "wait",
-    "Could not load the local checker. Start the playground using the launcher, then reload this page.",
+    "The checker could not load. Reload the page to try again.",
   );
 }
 function run(raw, custom) {
@@ -57,7 +90,10 @@ function preset(keepSlot = false) {
   press("baseline", revision === "baseline");
   press("proposed", revision === "proposed");
   if (keepSlot !== true) slot = 4;
-  if (ready && cases) run(JSON.stringify(cases[key()], null, 2), false);
+  for (const id of modes) press(id, mode === id);
+  if (!ready || !cases) return;
+  const input = isChatham() ? reminderCase(chatham, mode, byId("reminder").value) : cases[key()];
+  run(JSON.stringify(input, null, 2), false);
 }
 function receive({ data: msg }) {
   if (msg.failed) return fail();
@@ -89,27 +125,38 @@ function render() {
     wrong = !r.ok;
   const same = r.expected_count === r.observed_count;
   const first = rows[0];
-  const zoneDelta = custom ? 0 : Number(first[0].slice(11, 13)) - Number(first[1].slice(11, 13));
+  const aps = !custom && isChatham();
+  const cal = !custom && !aps;
   show("custom", custom);
-  show("presets", !custom);
-  show("visual", !custom);
+  show("presets", cal);
+  show("reminders", aps);
+  show("daily", aps);
+  show("dailyDetail", aps);
+  show("visual", cal);
   show("plain", custom);
-  show("detail", !custom);
+  show("detail", cal);
   text("customname", r.zone + " / " + r.kind);
-  text("local", custom ? r.zone : "New York");
+  text("local", custom ? r.zone : aps ? "Chatham" : "New York");
   text("head", custom ? "Comparison" : "What changed?");
   press("utc", utc);
   press("local", !utc);
   byId("edit").querySelector("span").textContent = custom ? "Edit JSON" : "Try your own JSON";
   const title = byId("question");
   if (custom) title.textContent = "Your schedule";
-  else if (wrong) title.replaceChildren("Where did ", element("em", utc ? "17:00" : "13:00"), " go?");
+  else if (aps) {
+    const time = element("em", c.start.slice(11, 16));
+    if (!wrong) title.replaceChildren("All three runs at ", time);
+    else if (same) title.replaceChildren("One hour late on Sunday");
+    else title.replaceChildren("Where did Sunday’s ", time, " go?");
+  } else if (wrong) title.replaceChildren("Where did ", element("em", utc ? "17:00" : "13:00"), " go?");
   else title.replaceChildren("All ", element("em", String(r.expected_count)), " slots match.");
   text(
     "context",
     custom
       ? "Compare the declared schedule with the times returned by your system."
-      : "Compare Cal.diy’s 15-minute slots across the clock change in New York.",
+      : aps
+        ? chathamContext
+        : newYorkContext,
   );
   const count = same ? "Count matches" : "Counts differ";
   byId("status").replaceChildren(
@@ -157,6 +204,8 @@ function render() {
     if (items.length) panel.append(list);
     return;
   }
+  if (aps) return renderReminders(rows, r);
+  const zoneDelta = Number(first[0].slice(11, 13)) - Number(first[1].slice(11, 13));
   const offset = utc ? zoneDelta : 0;
   const time = (i) => at((12 + offset) * 60 + 15 * i);
   const opening = c.opens === "12:00" ? 0 : 4;
@@ -254,6 +303,57 @@ function render() {
     diffs.append(line);
   }
 }
+const dayName = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
+});
+function rowLabel(id, label) {
+  const heading = element("th", label);
+  heading.scope = "row";
+  byId(id).replaceChildren(heading);
+}
+function renderReminders(rows, report) {
+  const days = reminderDays(rows);
+  const stamp = (start) => (utc ? start.instant : start.local);
+  const time = (start) => stamp(start).slice(11, 16);
+  rowLabel("days", utc ? "UTC" : "Chatham");
+  rowLabel("planned", "Expected");
+  rowLabel("returned", "Returned");
+  for (const { expected, actual } of days) {
+    const date = stamp(expected).slice(0, 10);
+    const [weekday, ...rest] = dayName.format(new Date(date)).split(" ");
+    const label = element("th", weekday + " ");
+    label.append(element("span", rest.join(" ")));
+    label.scope = "col";
+    byId("days").append(label);
+    const planned = element("td", time(expected));
+    const returned = element("td", actual ? time(actual) : "Missing");
+    if (expected.instant !== actual?.instant) {
+      planned.className = "absent";
+      returned.className = actual ? "late" : "absent";
+    }
+    byId("planned").append(planned);
+    byId("returned").append(returned);
+  }
+  const [saturday, sunday] = days;
+  const hours = (Date.parse(sunday.expected.instant) - Date.parse(saturday.expected.instant)) / 3600000;
+  text("interval", hours + " hours apart");
+  text("readout", "Saturday and Sunday are both scheduled for " + sunday.expected.local.slice(11, 16) +
+    " in Chatham. In UTC, the start moves from " + saturday.expected.instant.slice(11, 16) +
+    " on Friday to " + sunday.expected.instant.slice(11, 16) + " on Saturday.");
+  const due = sunday.expected.local.slice(11, 16);
+  text("head", report.expected_count + " expected, " + report.observed_count + " returned");
+  if (report.ok) {
+    text("summaryText", "The proposed fix finds the first valid second after the jump. All three days now have a " +
+      due + " reminder in Chatham. " + (utc ? "Switch to Chatham to see the local dates." : "Switch to UTC to compare the dates."));
+  } else if (mode === "elapsed") {
+    text("summaryText", "This experiment adds 24 hours to Saturday’s run. That puts Sunday’s reminder at " +
+      sunday.actual.local.slice(11, 16) + " in Chatham, an hour late. The count looks right, but " +
+      due + " is still missing. Try Proposed fix.");
+  } else {
+    text("summaryText", "PR #1147 moves the missing 03:00 to 04:00 and skips Sunday’s valid " + due +
+      " start. Select Add 24 hours to see what happens if you fill the gap by counting from Saturday.");
+  }
+}
 function inspect(i, focus = false) {
   slot = i;
   const { state, start, end, other, button } = data.slots[i];
@@ -295,6 +395,13 @@ function inspect(i, focus = false) {
 byId("prev").onclick = () => inspect(slot - 1);
 byId("next").onclick = () => inspect(slot + 1);
 byId("date").onchange = preset;
+byId("reminder").onchange = preset;
+for (const id of modes) {
+  byId(id).onclick = () => {
+    mode = id;
+    preset();
+  };
+}
 byId("opens").onchange = preset;
 for (const mode of ["baseline", "proposed"])
   byId(mode).onclick = () => {
@@ -335,16 +442,26 @@ byId("download").onclick = () => {
   const url = URL.createObjectURL(new Blob([data.raw + "\n"], { type: "application/json" }));
   const link = element("a");
   link.href = url;
-  link.download = data.custom
-    ? "bookingspec-case.json"
-    : "cal-diy-" + revision + "-" + data.input.date + "-" + data.input.opens.slice(0, 2) + ".json";
+  if (data.custom) link.download = "bookingspec-case.json";
+  else if (isChatham()) {
+    link.download = "apscheduler-" + mode + "-" + data.input.start.slice(11, 16).replace(":", "") + ".json";
+  } else {
+    link.download = "cal-diy-" + revision + "-" + data.input.date + "-" + data.input.opens.slice(0, 2) + ".json";
+  }
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 };
 async function start() {
   busy(true);
-  defaults();
-  cases = await (await fetch("./recordings.json")).json();
+  window.addEventListener("hashchange", chooseExample);
+  chooseExample();
+  const load = async (path) => (await fetch(path)).json();
+  [cases, chatham] = await Promise.all([load("./recordings.json"), load("./chatham.json")]);
+  for (const key of Object.keys(chatham)) {
+    if (!key.startsWith("pr/")) continue;
+    const time = key.split("/")[1];
+    byId("reminder").add(new Option("Daily at " + time, time));
+  }
   worker = new Worker("./worker.mjs", { type: "module" });
   worker.onmessage = receive;
   worker.onerror = fail;

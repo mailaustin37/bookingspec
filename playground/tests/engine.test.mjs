@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { loadPyodide } from "pyodide";
 import { connect } from "../dist/engine.mjs";
+import { reminderCase, reminderDays } from "../dist/chatham.mjs";
 const run = connect(await loadPyodide(), new Uint8Array(readFileSync("dist/runtime/engine.zip")));
 const cases = JSON.parse(readFileSync("dist/recordings.json"));
 const sample = cases["baseline/2026-03-08/13:00"];
@@ -104,4 +105,41 @@ test("Reject malformed input, duplicate keys, unknown fields, unavailable zones 
     " ".repeat(2097153),
   ])
     assert.ok(run(raw).error);
+});
+
+const chatham = JSON.parse(readFileSync("dist/chatham.json"));
+const minutes = Array.from({ length: 15 }, (_, i) => "03:" + (45 + i));
+test("The article opens with the recorded 03:45 case", () => {
+  const article = readFileSync("../articles/apscheduler-chatham.md", "utf8");
+  const raw = article.split("```json\n")[1].split("\n```")[0];
+  assert.deepEqual(reminderCase(chatham, "pr", "03:45"), JSON.parse(raw));
+  assert.equal(Object.keys(chatham).length, 30);
+});
+test("Every valid Chatham start has a missing Sunday, a late control and a passing patch", () => {
+  for (const time of minutes) {
+    const offset = String(Number(time.slice(3)) - 45).padStart(2, "0");
+    const due = "2026-09-26T14:" + offset + ":00Z";
+    const late = "2026-09-26T15:" + offset + ":00Z";
+    const original = reminderCase(chatham, "pr", time);
+    assert.equal(original.start, "2026-09-26T" + time);
+    for (const mode of ["pr", "elapsed", "patched"]) {
+      const input = reminderCase(chatham, mode, time);
+      assert.deepEqual({ ...input, observed: [] }, { ...original, observed: [] });
+      const { report, rows } = verify(input);
+      assert.equal(report.expected_count, 3);
+      assert.equal(report.observed_count, mode === "pr" ? 2 : 3);
+      assert.deepEqual(report.missing, mode === "patched" ? [] : [due]);
+      assert.deepEqual(report.unexpected, mode === "elapsed" ? [late] : []);
+      assert.equal(report.ok, mode === "patched");
+      const days = reminderDays(rows);
+      assert.equal(days.length, 3);
+      assert.equal(days[1].expected.instant, due);
+      assert.equal(days[1].expected.local, "2026-09-27T" + time + ":00+13:45");
+      assert.equal(days[1].actual?.instant, { pr: undefined, elapsed: late, patched: due }[mode]);
+      assert.equal(days[0].expected.instant, days[0].actual.instant);
+      assert.equal(days[2].expected.instant, days[2].actual.instant);
+      assert.equal(Date.parse(due) - Date.parse(days[0].expected.instant), 23 * 3600000);
+    }
+    assert.equal(original.observed.length, 2);
+  }
 });
