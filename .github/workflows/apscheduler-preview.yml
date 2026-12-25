@@ -1,0 +1,60 @@
+name: BookingSpec APScheduler comparison
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: How to treat differences
+        type: choice
+        default: advisory
+        required: true
+        options:
+          - advisory
+          - regressions
+          - strict
+permissions:
+  contents: read
+jobs:
+  chatham:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONTZPATH: ""
+      PYTHONDONTWRITEBYTECODE: "1"
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        if: env.ACT != 'true'
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: |
+          python3 -m pip install --only-binary=:all: --require-hashes -r examples/apscheduler/requirements.txt
+      - name: Collect the two pinned CronTrigger revisions
+        run: python3 -I examples/apscheduler/capture.py results
+      - uses: ./
+        id: booking
+        with:
+          plan: results/plan.json
+          base: results/base.json
+          head: results/head.json
+          mode: ${{ inputs.mode }}
+      - name: Check the known result and the exact Sunday starts
+        env:
+          VERDICT: ${{ steps.booking.outputs.verdict }}
+          PAIRS: ${{ steps.booking.outputs.pairs }}
+          FIXED: ${{ steps.booking.outputs.fixed }}
+          NEW_ERRORS: ${{ steps.booking.outputs.regressed }}
+          REMAINING: ${{ steps.booking.outputs.remaining }}
+          REPORT: ${{ steps.booking.outputs.report }}
+        run: |
+          test -s "$REPORT"
+          echo "Result $VERDICT | pairs $PAIRS | fixed $FIXED | new $NEW_ERRORS | remaining $REMAINING"
+          test "$VERDICT" = clean
+          test "$PAIRS" = 90
+          test "$FIXED" = 30
+          test "$NEW_ERRORS" = 0
+          test "$REMAINING" = 0
+          python3 -I examples/apscheduler/verify.py results "$REPORT"

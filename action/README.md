@@ -2,7 +2,7 @@
 
 A change can restore four missing appointments and remove four late ones while the total stays at 20. BookingSpec checks each revision against the same local schedule, then reports which errors appeared, cleared or remained.
 
-This is a development preview. Try the [Cal.diy example](../examples/cal-diy/README.md) to see a complete adapter. The [Python library](../README.md) and the Action have separate release tags.
+This is a development preview. Try [APScheduler](../examples/apscheduler/README.md) for daily jobs in Python or [Cal.diy](../examples/cal-diy/README.md) for appointment availability in TypeScript. The [Python library](../README.md) and the Action have separate release tags.
 
 ## Add a comparison
 
@@ -10,7 +10,7 @@ Use a Linux runner with Bash, Python 3.12 and IANA time zone data. The Action in
 
 ```yaml
 - name: Compare appointment starts
-  uses: mailaustin37/bookingspec@action-v0.1.0-dev.1
+  uses: mailaustin37/bookingspec@action-v0.1.0-dev.2
   id: booking
   with:
     plan: results/plan.json

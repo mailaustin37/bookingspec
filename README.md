@@ -17,6 +17,8 @@ The [Action development preview](action/README.md) compares the starts returned 
 
 In the [Cal.diy example](examples/cal-diy/README.md), the change fixes eight schedules and introduces no new errors. Three schedules still differ from their expected starts. [View the workflow runs](https://github.com/mailaustin37/bookingspec/actions/workflows/cal-diy-preview.yml).
 
+The [APScheduler example](examples/apscheduler/README.md) checks daily jobs on the Chatham Islands. When the clock jumped to 03:45, the earlier revision skipped every start from 03:45 to 03:59. The correction restores all 30 missing starts across the 2026 and 2027 clock changes. [View the workflow runs](https://github.com/mailaustin37/bookingspec/actions/workflows/apscheduler-preview.yml).
+
 Start with advisory mode. Your adapter supplies the schedule plan and both sets of actual starts. The Action writes the comparison to the job summary.
 
 ## Try it locally
