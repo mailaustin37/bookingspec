@@ -1,0 +1,26 @@
+{
+  "base": {
+    "repository": "calcom/cal.diy",
+    "commit": "56da01b4b1664894b784aca636eccab0c56cc141",
+    "files": {
+      ".yarn/patches/dayjs-npm-1.11.4-97921cd375.patch": "570ce93dba44e053a8331325dc06104b2df22d1d",
+      "packages/dayjs/index.ts": "799464b1e0a1bd52385b2c2da119dece20417cf9",
+      "packages/lib/dayjs/index.ts": "f892349b5f5005921aa0182d8e1bf18d62b3a4d7",
+      "packages/features/schedules/lib/date-ranges.ts": "7fdc167b3778bf68ea1d2364371e8f7cf32621b3",
+      "packages/features/schedules/lib/slots.ts": "a8733fecf95932ca128e27a7770a025dc021c88b",
+      "packages/dayjs/plugins/business-days-plugin.ts": "0312330bbdc0c37a7d7f35996e1dbf70d9ac8c69"
+    }
+  },
+  "head": {
+    "repository": "arinpr/cal.diy",
+    "commit": "657853e5de2d3ad7309b7aa09cfe8baa3c0d593f",
+    "files": {
+      ".yarn/patches/dayjs-npm-1.11.4-97921cd375.patch": "570ce93dba44e053a8331325dc06104b2df22d1d",
+      "packages/dayjs/plugins/business-days-plugin.ts": "0312330bbdc0c37a7d7f35996e1dbf70d9ac8c69",
+      "packages/features/schedules/lib/slots.ts": "a8733fecf95932ca128e27a7770a025dc021c88b",
+      "packages/lib/dayjs/index.ts": "f892349b5f5005921aa0182d8e1bf18d62b3a4d7",
+      "packages/dayjs/index.ts": "799464b1e0a1bd52385b2c2da119dece20417cf9",
+      "packages/features/schedules/lib/date-ranges.ts": "14875cb66dd047543d20c1b3b2ab35f93c295d30"
+    }
+  }
+}

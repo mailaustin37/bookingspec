@@ -1,0 +1,61 @@
+name: BookingSpec schedule comparison
+description: Compare two sets of observed starts with the same local scheduling rules
+inputs:
+  plan:
+    description: Path to the reviewed schedule definitions
+    required: true
+  base:
+    description: Path to the baseline observations
+    required: true
+  head:
+    description: Path to the proposed observations
+    required: true
+  mode:
+    description: "advisory reports errors, regressions blocks new errors, strict blocks every remaining error"
+    required: false
+    default: advisory
+outputs:
+  verdict:
+    description: "clean, attention, fail or invalid"
+    value: ${{ steps.compare.outputs.verdict }}
+  pairs:
+    description: "Matched schedule pairs"
+    value: ${{ steps.compare.outputs.pairs }}
+  fixed:
+    description: "Schedules that became correct"
+    value: ${{ steps.compare.outputs.fixed }}
+  improved:
+    description: "Schedules with fewer discrepancies and none introduced"
+    value: ${{ steps.compare.outputs.improved }}
+  unchanged:
+    description: "Schedules with unchanged errors"
+    value: ${{ steps.compare.outputs.unchanged }}
+  regressed:
+    description: "Schedules with newly missing, extra or duplicate starts"
+    value: ${{ steps.compare.outputs.regressed }}
+  clean:
+    description: "Schedules correct on both sides"
+    value: ${{ steps.compare.outputs.clean }}
+  remaining:
+    description: "Schedules still incorrect on the head revision"
+    value: ${{ steps.compare.outputs.remaining }}
+  report:
+    description: "Local path to the complete JSON report for this job"
+    value: ${{ steps.compare.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - name: Compare appointment starts
+      id: compare
+      shell: bash
+      env:
+        PLAN_PATH: ${{ inputs.plan }}
+        BASE_PATH: ${{ inputs.base }}
+        HEAD_PATH: ${{ inputs.head }}
+        POLICY: ${{ inputs.mode }}
+      run: |
+        set -euo pipefail
+        out="$(mktemp -d "$RUNNER_TEMP/bookingspec.XXXXXXXX")"
+        python3 -I "$GITHUB_ACTION_PATH/action/compare.py" \
+          --plan "$PLAN_PATH" --base "$BASE_PATH" --head "$HEAD_PATH" \
+          --mode "$POLICY" --report-dir "$out"

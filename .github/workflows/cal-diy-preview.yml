@@ -1,0 +1,85 @@
+name: BookingSpec Cal.diy comparison
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: How to treat differences
+        type: choice
+        default: advisory
+        required: true
+        options:
+          - advisory
+          - regressions
+          - strict
+permissions:
+  contents: read
+jobs:
+  calendar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONTZPATH: ""
+      PYTHONDONTWRITEBYTECODE: "1"
+      TZ: UTC
+    steps:
+      # The local emulator uses the prepared workspace, Node 24 and Python 3.12.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        if: env.ACT != 'true'
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        if: env.ACT != 'true'
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Install timezone rules
+        if: env.ACT != 'true'
+        run: |
+          python3 -m pip install --only-binary=:all: --require-hashes -r examples/cal-diy/requirements.txt
+      - name: Prepare the two pinned Cal.diy revisions
+        working-directory: examples/cal-diy
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -I sources.py
+      - name: Generate the same schedule for both revisions and collect starts
+        run: python3 -I examples/cal-diy/capture.py results
+      - uses: ./
+        id: booking
+        with:
+          plan: results/plan.json
+          base: results/base.json
+          head: results/head.json
+          mode: ${{ inputs.mode }}
+      - name: Verify the comparison against the pinned example
+        env:
+          VERDICT: ${{ steps.booking.outputs.verdict }}
+          PAIRS: ${{ steps.booking.outputs.pairs }}
+          FIXED: ${{ steps.booking.outputs.fixed }}
+          NEW_ERRORS: ${{ steps.booking.outputs.regressed }}
+          REMAINING: ${{ steps.booking.outputs.remaining }}
+          REPORT: ${{ steps.booking.outputs.report }}
+        run: |
+          test -s "$REPORT"
+          test "$PAIRS" = "54"
+          printf 'Result %s | pairs %s | fixed %s | new %s | remaining %s\n' \
+            "$VERDICT" "$PAIRS" "$FIXED" "$NEW_ERRORS" "$REMAINING"
+          python3 -I - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(Path(os.environ["REPORT"]).read_text(encoding="utf-8"))
+          expected = {"clean": 43, "fixed": 8, "improved": 2, "unchanged": 1, "regressed": 0}
+          if data["counts"] != expected or data["remaining"] != 3:
+              raise SystemExit("The pinned schedule comparison changed. Inspect the job summary.")
+          if (os.environ["VERDICT"], os.environ["FIXED"], os.environ["NEW_ERRORS"], os.environ["REMAINING"]) != ("attention", "8", "0", "3"):
+              raise SystemExit("Unexpected Action outputs")
+          rows = {row["id"]: row for row in data["schedules"]}
+          day = rows["London-New_York-2027-03-28"]
+          if (day["expected"], day["base"], day["head"], day["status"]) != (20, 0, 0, "unchanged"):
+              raise SystemExit("The London process should reproduce the missing Sunday")
+          print("Verified both revisions, all five outcome counts and the missing New York Sunday.")
+          PY

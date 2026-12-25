@@ -11,6 +11,14 @@ Try the [BookingSpec playground](https://mailaustin37.github.io/bookingspec/) wi
 - **[APScheduler reminders](https://mailaustin37.github.io/bookingspec/#apscheduler)**. Choose **Add 24 hours**. All three reminders appear, but Sunday’s is an hour late. Switch to **Proposed fix** and compare the same starts in UTC. [Why did APScheduler skip Sunday’s 03:45 run?](articles/apscheduler-chatham.md)
 - **[Cal.diy slots](https://mailaustin37.github.io/bookingspec/#cal-diy)**. Select 18:45, then switch from **Original** to **Proposed fix**. Four appointments move inside working hours and the count stays the same. [20 slots expected, 20 returned. Four were wrong.](articles/cal-diy-appointments.md)
 
+## Compare two revisions in GitHub Actions
+
+The [Action development preview](action/README.md) compares the starts returned by two revisions against one schedule. It distinguishes a new problem from one that was already there, even when the number of appointments stays the same.
+
+In the [Cal.diy example](examples/cal-diy/README.md), the change fixes eight schedules and introduces no new errors. Three schedules still differ from their expected starts. [View the workflow runs](https://github.com/mailaustin37/bookingspec/actions/workflows/cal-diy-preview.yml).
+
+Start with advisory mode. Your adapter supplies the schedule plan and both sets of actual starts. The Action writes the comparison to the job summary.
+
 ## Try it locally
 
 Use Python 3.9 or later. To try the [development preview](https://github.com/mailaustin37/bookingspec/releases/tag/v0.1.0.dev1), run these commands in an active virtual environment.

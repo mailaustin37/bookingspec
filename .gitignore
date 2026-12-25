@@ -8,3 +8,5 @@ dist/
 .coverage
 node_modules/
 .DS_Store
+/examples/cal-diy/.cache/
+/examples/cal-diy/results/
