@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { loadPyodide } from "pyodide";
 import { connect } from "../dist/engine.mjs";
 import { reminderCase, reminderDays } from "../dist/chatham.mjs";
+import { cronCase, cronWeek } from "../dist/node-cron.mjs";
 const run = connect(await loadPyodide(), new Uint8Array(readFileSync("dist/runtime/engine.zip")));
 const cases = JSON.parse(readFileSync("dist/recordings.json"));
 const sample = cases["baseline/2026-03-08/13:00"];
@@ -105,6 +106,51 @@ test("Reject malformed input, duplicate keys, unknown fields, unavailable zones 
     " ".repeat(2097153),
   ])
     assert.ok(run(raw).error);
+});
+
+const cron = JSON.parse(readFileSync("dist/node-cron.json"));
+test("The article opens on the saved Monday-only recording with six missing starts", () => {
+  const article = readFileSync("../articles/node-cron-roundtrip.md", "utf8");
+  const raw = article.split("```json\n")[1].split("\n```")[0];
+  assert.deepEqual(cronCase(cron["month-range"].reloaded, "daily"), JSON.parse(raw));
+  assert.ok(article.includes("https://mailaustin37.github.io/bookingspec/#node-cron"));
+});
+test("Both saved ranges lose six mornings on the reviewed revision and none on the author's fix", () => {
+  const week = Array.from({ length: 7 }, (_, i) => "2027-01-" + String(4 + i).padStart(2, "0") + "T09:00:00Z");
+  for (const [key, survivor] of [["month-range", 0], ["weekday-range", 6]]) {
+    const records = cron[key];
+    for (const source of ["entered", "reloaded", "fixed"]) {
+      const input = cronCase(records[source], "daily");
+      const { report, rows } = verify(input);
+      const saved = source === "reloaded";
+      assert.deepEqual(input.observed, saved ? [week[survivor]] : week);
+      assert.deepEqual(report.missing, saved ? week.filter((_, i) => i !== survivor) : []);
+      assert.equal(report.ok, !saved);
+      assert.deepEqual(cronWeek(rows).map((day) => day.state),
+        week.map((_, i) => saved && i !== survivor ? "missing" : "match"));
+    }
+  }
+  assert.equal(cron["month-range"].reloaded.expression, "0 0 9 * * 1");
+  assert.equal(cron["weekday-range"].reloaded.expression, "0 0 9 10 * *");
+});
+test("Changing the rule leaves the seven calendar dates and the actual starts alone", () => {
+  for (const [key, records] of Object.entries(cron)) {
+    for (const [mode, recording] of Object.entries(records)) {
+      const input = cronCase(recording, "weekly");
+      assert.deepEqual(input.observed, cronCase(recording, "daily").observed);
+      const { report, rows } = verify(input);
+      const days = cronWeek(rows);
+      assert.equal(days.length, 7);
+      assert.equal(report.expected_count, 1);
+      assert.equal(report.ok, key === "month-range" && mode === "reloaded");
+      assert.equal(days.filter((day) => day.state === "extra").length, report.unexpected.length);
+      if (key === "weekday-range" && mode === "reloaded") {
+        assert.equal(report.observed_count, 1);
+        assert.equal(days[0].state, "missing");
+        assert.equal(days[6].state, "extra");
+      }
+    }
+  }
 });
 
 const chatham = JSON.parse(readFileSync("dist/chatham.json"));

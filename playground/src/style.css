@@ -1049,7 +1049,8 @@ textarea {
 .examples + .intro {
   margin-top: 22px;
 }
-#reminders {
+#reminders,
+#cronControls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1108,19 +1109,22 @@ textarea {
   font-size: 15px;
 }
 @media (max-width: 790px) {
-  #reminders {
+  #reminders,
+  #cronControls {
     flex-direction: column;
     align-items: start;
     gap: 8px;
     width: 100%;
   }
-  #reminders .modes {
+  #reminders .modes,
+  #cronControls .modes {
     margin-right: 0;
     width: 100%;
     justify-content: space-between;
     gap: 4px;
   }
-  #reminders:not([hidden]) ~ .reset {
+  #reminders:not([hidden]) ~ .reset,
+  #cronControls:not([hidden]) ~ .reset {
     top: auto;
     bottom: 13px;
   }
@@ -1168,10 +1172,124 @@ textarea {
   .navlinks a {
     font-size: 12px;
   }
-  #reminders .modes button {
+  #reminders .modes button,
+  #cronControls .modes button {
     font-size: 12px;
   }
   #daily th {
     font-size: 11px;
   }
+}
+#cronDates {
+  color: #d6e3fb;
+  font-size: 14px;
+}
+#cronView table {
+  table-layout: fixed;
+  border-spacing: 6px;
+  width: 100%;
+  margin: 16px 0 12px;
+}
+#cronView th,
+.expression span {
+  color: #c6d6f0;
+  font: 560 14px/1.4 var(--ui);
+}
+#cronView th:first-child {
+  text-align: left;
+  width: 89px;
+}
+#cronView td {
+  background: #223c5c;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  text-align: center;
+  font: 500 17px/1.25 var(--mono);
+  padding-block: 13px;
+}
+#cronView td.match {
+  background: #223f53;
+  color: var(--mint);
+  border-color: #3b636d;
+}
+#cronView td.missing {
+  font: 620 14px/1.25 var(--ui);
+  border: 1px dashed var(--gold);
+  color: var(--gold);
+  background: transparent;
+}
+#cronView td.extra {
+  background: #483744;
+  color: var(--coral);
+  border-color: var(--coral);
+  padding-block: 3px;
+}
+#cronView td.extra span {
+  display: block;
+  font: 600 12px/1.3 var(--ui);
+}
+#cronView td.off {
+  background: transparent;
+  color: #a9bcdb;
+  font: 500 14px/1.25 var(--ui);
+}
+.expression {
+  display: grid;
+  grid-template-columns: 95px 1fr;
+  padding-inline: 6px;
+  align-items: baseline;
+  border-top: 1px solid #365070;
+  padding-top: 15px;
+}
+.expression code {
+  font: 500 15px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+#cronRule {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#cronHint {
+  color: var(--slate);
+  font-weight: 450;
+  margin-left: 8px;
+}
+@media (max-width: 790px) {
+  #cronView td { font-size: 14px; }
+  #cronView td.missing { font-size: 12px; }
+  #cronView th:first-child { width: 75px; }
+  #cronView th span { display: block; }
+  #cronRule #cronHint { margin-left: 0; flex-basis: 100%; }
+  .expression { grid-template-columns: 81px 1fr; }
+  .expression code { font-size: 13px; }
+}
+@media (max-width: 680px) {
+  .examples { gap: 14px; }
+  .examples .wide { display: none; }
+  #cronDates { max-width: 124px; text-align: right; font-size: 13px; }
+  #cronView table {
+    display: grid;
+    grid-template-columns: 0.86fr 2fr;
+    width: 100%;
+    gap: 5px;
+    margin: 16px 0;
+  }
+  #cronView tbody { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  #cronView tr { display: grid; grid-template-rows: 22px repeat(7, 33px); gap: 4px; }
+  #cronView tr th { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+  #cronView tbody th:first-child { width: auto; justify-content: center; }
+  #cronView td { display: grid; place-items: center; padding: 0; }
+  #cronView td.extra { padding: 0; font-size: 12px; }
+  #cronView td.extra span { font-size: 10px; }
+  .expression { grid-template-columns: 64px 1fr; }
+}
+@media (max-width: 410px) {
+  .examples { justify-content: space-between; gap: 4px; }
+  .examples a { font-size: clamp(11px, 3.25vw, 13px); }
+  #cronControls:not([hidden]) ~ .reset span { display: none; }
+  #cronControls:not([hidden]) ~ .reset { width: 36px; }
 }

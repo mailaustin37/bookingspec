@@ -77,6 +77,7 @@ for file in (
     "style.css",
     "app.mjs",
     "chatham.mjs",
+    "node-cron.mjs",
     "engine.mjs",
     "worker.mjs",
     "mark.svg",
@@ -86,4 +87,5 @@ for file in (
     shutil.copyfile(Path("src", file), out / file)
 shutil.copyfile("inputs/recordings.json", out / "recordings.json")
 shutil.copyfile("inputs/chatham.json", out / "chatham.json")
-print("Built the BookingSpec playground with Cal.diy and APScheduler recordings.")
+shutil.copyfile("inputs/node-cron.json", out / "node-cron.json")
+print("Built the BookingSpec playground with Cal.diy, APScheduler and node-cron recordings.")

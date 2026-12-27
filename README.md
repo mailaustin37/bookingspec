@@ -4,10 +4,11 @@ A booking page promises appointments from 13:00 to 18:00. Your test expects twen
 
 BookingSpec checks **which appointments** a scheduler returned. It compares timestamps against a local schedule, then reports missing, unexpected and duplicate starts. Use it with saved JSON, an adapter that streams results from another language, or Python tests.
 
-## Replay two scheduling bugs
+## Replay three scheduling bugs
 
 Try the [BookingSpec playground](https://mailaustin37.github.io/bookingspec/) without installing Python. The checker runs in your browser. You can download any case or replace the recorded starts with your own test data.
 
+- **[node-cron schedules](https://mailaustin37.github.io/bookingspec/#node-cron)**. A report still runs on Monday at 09:00 after you save it. What happened to Tuesday? Compare **Reloaded** with **Author’s fix** to see all six missing runs return. [How a daily cron job became a Monday job](articles/node-cron-roundtrip.md)
 - **[APScheduler reminders](https://mailaustin37.github.io/bookingspec/#apscheduler)**. Choose **Add 24 hours**. All three reminders appear, but Sunday’s is an hour late. Switch to **Proposed fix** and compare the same starts in UTC. [Why did APScheduler skip Sunday’s 03:45 run?](articles/apscheduler-chatham.md)
 - **[Cal.diy slots](https://mailaustin37.github.io/bookingspec/#cal-diy)**. Select 18:45, then switch from **Original** to **Proposed fix**. Four appointments move inside working hours and the count stays the same. [20 slots expected, 20 returned. Four were wrong.](articles/cal-diy-appointments.md)
 
@@ -18,6 +19,8 @@ The [Action development preview](action/README.md) compares the starts returned 
 In the [Cal.diy example](examples/cal-diy/README.md), the change fixes eight schedules and introduces no new errors. Three schedules still differ from their expected starts. [View the workflow runs](https://github.com/mailaustin37/bookingspec/actions/workflows/cal-diy-preview.yml).
 
 The [APScheduler example](examples/apscheduler/README.md) checks daily jobs on the Chatham Islands. When the clock jumped to 03:45, the earlier revision skipped every start from 03:45 to 03:59. The correction restores all 30 missing starts across the 2026 and 2027 clock changes. [View the workflow runs](https://github.com/mailaustin37/bookingspec/actions/workflows/apscheduler-preview.yml).
+
+You can also compare two recordings from the same revision. In the [node-cron investigation](articles/node-cron-roundtrip.md), both branches lost the same runs after reloading. Comparing the original schedule with its saved copy exposed the regression. I ran the Action’s comparison step locally for this example.
 
 Start with advisory mode. Your adapter supplies the schedule plan and both sets of actual starts. The Action writes the comparison to the job summary.
 

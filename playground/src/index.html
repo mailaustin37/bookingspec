@@ -56,6 +56,7 @@
       <div class="examples" role="group" aria-label="Recorded examples">
         <a href="#cal-diy" id="calExample" aria-current="page">Cal.diy slots</a>
         <a href="#apscheduler" id="apsExample">APScheduler reminders</a>
+        <a href="#node-cron" id="cronExample">node-cron<span class="wide"> schedules</span></a>
       </div>
       <div class="intro">
         <div>
@@ -101,6 +102,21 @@
               <svg class="small"><use href="#down" /></svg>
             </label>
           </div>
+          <div id="cronControls" hidden>
+            <div class="modes" role="group" aria-label="node-cron recording">
+              <button id="entered" aria-pressed="false">As entered</button>
+              <button id="reloaded" aria-pressed="true">Reloaded</button>
+              <button id="fixed" aria-pressed="false">Author’s fix</button>
+            </div>
+            <label class="pick">
+              <svg><use href="#cal" /></svg>
+              <select id="cronRange" aria-label="Original day fields">
+                <option value="month-range">Days 1 to 31 + Monday</option>
+                <option value="weekday-range">10th + all seven days</option>
+              </select>
+              <svg class="small"><use href="#down" /></svg>
+            </label>
+          </div>
           <div id="custom" hidden><strong>Custom schedule</strong><span id="customname"></span></div>
           <button
             id="reset"
@@ -117,7 +133,8 @@
           <div class="panel">
             <div class="paneltop">
               <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
-              <div class="time" role="group" aria-label="Display times in">
+              <span id="cronDates" hidden>4 to 10 January 2027 · UTC</span>
+              <div class="time" id="zones" role="group" aria-label="Display times in">
                 <button id="local" aria-pressed="true">New York</button
                 ><button id="utc" aria-pressed="false">UTC</button>
               </div>
@@ -148,7 +165,26 @@
                 <tbody><tr id="planned"></tr><tr id="returned"></tr></tbody>
               </table>
             </div>
+            <div id="cronView" hidden>
+              <table aria-label="Expected and returned report runs at 09:00 UTC">
+                <thead><tr id="cronDays"></tr></thead>
+                <tbody><tr id="cronDue"></tr><tr id="cronRan"></tr></tbody>
+              </table>
+              <div class="expression"><span id="cronLabel"></span><code id="cronText"></code></div>
+            </div>
             <div id="plain" hidden></div>
+          </div>
+          <div class="detail" id="cronRule" hidden>
+            <label for="cronFrequency">Expected</label>
+            <div class="pick">
+              <svg><use href="#clock" /></svg>
+              <select id="cronFrequency">
+                <option value="daily">Every day</option>
+                <option value="weekly">Mondays only</option>
+              </select>
+              <svg class="small"><use href="#down" /></svg>
+            </div>
+            <p id="cronHint">Change the expectation without changing the recorded runs.</p>
           </div>
           <div class="detail" id="dailyDetail" hidden>
             <strong id="interval"></strong>
@@ -202,6 +238,20 @@
             >
             to load their recorded starts. BookingSpec runs locally in your browser and calculates the
             expected starts from the declared schedule. A match applies only to the selected case.
+          </p>
+        </div>
+        <div id="cronOrigin" hidden>
+          <p>
+            Each recording starts at 08:55 UTC on 4 January 2027. As entered and Reloaded use
+            <a href="https://github.com/kelektiv/node-cron/commit/484cd86619aafed58a0d44297710e274a75d1ce1">484cd86</a>.
+            Reloaded saves the expression with <code>toString()</code> and parses it again.
+            Author’s fix repeats that step on
+            <a href="https://github.com/kelektiv/node-cron/commit/02db5dcd953762bac50b030c52cd0a3e02619706">02db5dc</a>.
+          </p>
+          <p>
+            These runs came from the npm package <code>cron</code>. BookingSpec checks the selected
+            recording in your browser against a separate 09:00 UTC rule. No jobs are scheduled.
+            <a href="https://github.com/kelektiv/node-cron/pull/1070#issuecomment-8127856650">Read the author’s reply.</a>
           </p>
         </div>
         <div id="apsOrigin" hidden>

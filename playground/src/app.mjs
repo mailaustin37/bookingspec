@@ -1,4 +1,5 @@
 import { reminderCase, reminderDays } from "./chatham.mjs";
+import { cronCase, cronWeek } from "./node-cron.mjs";
 
 const byId = (id) => document.getElementById(id);
 const show = (id, visible) => {
@@ -19,7 +20,9 @@ const at = (minutes) => two(Math.floor(minutes / 60) % 24) + ":" + two(minutes %
 const editor = byId("editor");
 let cases,
   chatham,
+  cron,
   example,
+  recording = "reloaded",
   mode = "pr",
   revision = "baseline",
   utc = false,
@@ -31,26 +34,35 @@ let cases,
 const key = () => [revision, byId("date").value, byId("opens").value].join("/");
 const clock = (row) => (utc ? row[0] : row[1]).slice(11, 16);
 const modes = ["pr", "elapsed", "patched"];
+const recordings = ["entered", "reloaded", "fixed"];
 const isChatham = () => example === "apscheduler";
+const isCron = () => example === "node-cron";
+const cronContext = "A daily report is due at 09:00 UTC. Compare the week before and after saving its schedule.";
 const chathamContext =
   "A daily reminder in the Chatham Islands. On 27 September 2026, the clock jumped from 02:44:59 to 03:45:00.";
 const newYorkContext = byId("context").textContent;
 function chooseExample() {
-  example = location.hash === "#apscheduler" ? "apscheduler" : "cal-diy";
+  const hash = location.hash.slice(1);
+  example = ["apscheduler", "node-cron"].includes(hash) ? hash : "cal-diy";
   const aps = isChatham();
-  text("question", aps ? "Where did Sunday’s 03:45 go?" : "Where did 13:00 go?");
-  text("context", aps ? chathamContext : newYorkContext);
-  byId(aps ? "apsExample" : "calExample").setAttribute("aria-current", "page");
-  byId(aps ? "calExample" : "apsExample").removeAttribute("aria-current");
-  const slug = aps ? "apscheduler-chatham" : "cal-diy-appointments";
+  const job = isCron();
+  text("question", job ? "Where did six runs go?" : aps ? "Where did Sunday’s 03:45 go?" : "Where did 13:00 go?");
+  text("context", job ? cronContext : aps ? chathamContext : newYorkContext);
+  for (const link of document.querySelectorAll(".examples a")) {
+    if (link.hash === "#" + example) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  const slug = job ? "node-cron-roundtrip" : aps ? "apscheduler-chatham" : "cal-diy-appointments";
   byId("article").href = "https://github.com/mailaustin37/bookingspec/blob/main/articles/" + slug + ".md";
-  document.title = (aps ? "APScheduler reminders" : "Cal.diy slots") + " | BookingSpec Playground";
-  byId("reset").title = aps ? "Reset the Chatham example" : "Reset the New York example";
-  show("calOrigin", !aps);
+  document.title = (job ? "node-cron schedules" : aps ? "APScheduler reminders" : "Cal.diy slots") + " | BookingSpec Playground";
+  byId("reset").title = job ? "Reset the node-cron example" : aps ? "Reset the Chatham example" : "Reset the New York example";
+  show("calOrigin", !aps && !job);
   show("apsOrigin", aps);
+  show("cronOrigin", job);
   show("custom", false);
-  show("presets", !aps);
+  show("presets", !aps && !job);
   show("reminders", aps);
+  show("cronControls", job);
   byId("origin").open = false;
   if (editor.open) editor.close();
   defaults();
@@ -58,6 +70,9 @@ function chooseExample() {
 }
 const defaults = () => {
   mode = "pr";
+  recording = "reloaded";
+  byId("cronRange").value = "month-range";
+  byId("cronFrequency").value = "daily";
   byId("reminder").value = "03:45";
   byId("date").value = "2026-03-08";
   byId("opens").value = "13:00";
@@ -65,7 +80,8 @@ const defaults = () => {
   utc = false;
 };
 function busy(yes) {
-  for (const id of ["baseline", "proposed", "date", "opens", "edit", "apply", "reset", "download", "reminder", ...modes])
+  for (const id of ["baseline", "proposed", "date", "opens", "edit", "apply", "reset", "download",
+    "reminder", ...modes, "cronRange", "cronFrequency", ...recordings])
     byId(id).disabled = yes;
 }
 function fail() {
@@ -91,8 +107,11 @@ function preset(keepSlot = false) {
   press("proposed", revision === "proposed");
   if (keepSlot !== true) slot = 4;
   for (const id of modes) press(id, mode === id);
+  for (const id of recordings) press(id, recording === id);
   if (!ready || !cases) return;
-  const input = isChatham() ? reminderCase(chatham, mode, byId("reminder").value) : cases[key()];
+  const input = isCron()
+    ? cronCase(cron[byId("cronRange").value][recording], byId("cronFrequency").value)
+    : isChatham() ? reminderCase(chatham, mode, byId("reminder").value) : cases[key()];
   run(JSON.stringify(input, null, 2), false);
 }
 function receive({ data: msg }) {
@@ -126,10 +145,16 @@ function render() {
   const same = r.expected_count === r.observed_count;
   const first = rows[0];
   const aps = !custom && isChatham();
-  const cal = !custom && !aps;
+  const job = !custom && isCron();
+  const cal = !custom && !aps && !job;
   show("custom", custom);
   show("presets", cal);
   show("reminders", aps);
+  show("cronControls", job);
+  show("cronView", job);
+  show("cronDates", job);
+  show("cronRule", job);
+  show("zones", !job && r.zone !== "UTC");
   show("daily", aps);
   show("dailyDetail", aps);
   show("visual", cal);
@@ -143,7 +168,13 @@ function render() {
   byId("edit").querySelector("span").textContent = custom ? "Edit JSON" : "Try your own JSON";
   const title = byId("question");
   if (custom) title.textContent = "Your schedule";
-  else if (aps) {
+  else if (job) {
+    if (c.frequency === "weekly") {
+      if (!wrong) title.textContent = "A passing test with six runs gone";
+      else title.textContent = same ? "Monday expected, Sunday returned" : "Six extra runs for a Monday job";
+    }
+    else title.textContent = wrong ? "Where did six runs go?" : "All seven mornings match";
+  } else if (aps) {
     const time = element("em", c.start.slice(11, 16));
     if (!wrong) title.replaceChildren("All three runs at ", time);
     else if (same) title.replaceChildren("One hour late on Sunday");
@@ -154,7 +185,7 @@ function render() {
     "context",
     custom
       ? "Compare the declared schedule with the times returned by your system."
-      : aps
+      : job ? cronContext : aps
         ? chathamContext
         : newYorkContext,
   );
@@ -205,6 +236,7 @@ function render() {
     return;
   }
   if (aps) return renderReminders(rows, r);
+  if (job) return renderCron(rows, r);
   const zoneDelta = Number(first[0].slice(11, 13)) - Number(first[1].slice(11, 13));
   const offset = utc ? zoneDelta : 0;
   const time = (i) => at((12 + offset) * 60 + 15 * i);
@@ -311,6 +343,49 @@ function rowLabel(id, label) {
   heading.scope = "row";
   byId(id).replaceChildren(heading);
 }
+function renderCron(rows, report) {
+  rowLabel("cronDays", "UTC");
+  rowLabel("cronDue", "Expected");
+  rowLabel("cronRan", "Returned");
+  for (const run of cronWeek(rows)) {
+    const [weekday, day] = dayName.format(run.date).split(" ");
+    const label = element("th", weekday + " ");
+    label.scope = "col";
+    label.append(element("span", day));
+    byId("cronDays").append(label);
+    byId("cronDue").append(element("td", run.expected, run.expected === "Off" ? "off" : ""));
+    const cell = element("td", run.returned, run.state);
+    if (run.state === "extra") cell.append(element("span", "Extra"));
+    byId("cronRan").append(cell);
+  }
+  const range = byId("cronRange").value;
+  const month = range === "month-range";
+  const weekly = data.input.frequency === "weekly";
+  text("cronLabel", recording === "entered" ? "Entered" : "Saved");
+  text("cronText", cron[range][recording].expression);
+  text("cronHint", weekly
+    ? "The recording is unchanged. The test now expects just Monday."
+    : "Change the expectation without changing the recorded runs.");
+  text("head", report.expected_count + " expected, " + report.observed_count + " returned");
+  let message;
+  if (weekly) {
+    if (report.ok) message = "Monday was always there. The test passes because it stopped asking for Tuesday to Sunday. Choose Every day to check the original requirement.";
+    else if (recording === "reloaded") message = "Both counts are one. The test expects Monday 4 January, but the saved schedule returns Sunday the 10th. Choose Every day to check the original requirement.";
+    else message = "The recording contains all seven mornings. The Monday-only test treats Tuesday to Sunday as extra runs. Choose Every day to restore the original requirement.";
+  } else if (recording === "entered") {
+    message = month
+      ? "Every January date matches the explicit range 1 to 31. The job runs daily, even with Monday selected. Try Reloaded."
+      : "The last field explicitly lists the full week as a range. Every day matches, even with the 10th selected. Try Reloaded.";
+  } else if (recording === "fixed") {
+    message = "The author’s fix writes out " + (month ? "days 1 to 31" : "days 0 to 6") +
+      " instead of replacing the range with a wildcard. All seven runs survive the save and reload.";
+  } else {
+    message = month
+      ? "Saving replaced 1-31 with a wildcard. Only Monday still matches. Switch to Author’s fix to bring back Tuesday to Sunday."
+      : "Saving replaced 0-6 with a wildcard. Only the 10th still matches. Switch to Author’s fix to bring back Monday to Saturday.";
+  }
+  text("summaryText", message);
+}
 function renderReminders(rows, report) {
   const days = reminderDays(rows);
   const stamp = (start) => (utc ? start.instant : start.local);
@@ -396,6 +471,14 @@ byId("prev").onclick = () => inspect(slot - 1);
 byId("next").onclick = () => inspect(slot + 1);
 byId("date").onchange = preset;
 byId("reminder").onchange = preset;
+byId("cronRange").onchange = preset;
+byId("cronFrequency").onchange = preset;
+for (const id of recordings) {
+  byId(id).onclick = () => {
+    recording = id;
+    preset();
+  };
+}
 for (const id of modes) {
   byId(id).onclick = () => {
     mode = id;
@@ -443,7 +526,9 @@ byId("download").onclick = () => {
   const link = element("a");
   link.href = url;
   if (data.custom) link.download = "bookingspec-case.json";
-  else if (isChatham()) {
+  else if (isCron()) {
+    link.download = ["node-cron", byId("cronRange").value, recording, data.input.frequency].join("-") + ".json";
+  } else if (isChatham()) {
     link.download = "apscheduler-" + mode + "-" + data.input.start.slice(11, 16).replace(":", "") + ".json";
   } else {
     link.download = "cal-diy-" + revision + "-" + data.input.date + "-" + data.input.opens.slice(0, 2) + ".json";
@@ -456,7 +541,9 @@ async function start() {
   window.addEventListener("hashchange", chooseExample);
   chooseExample();
   const load = async (path) => (await fetch(path)).json();
-  [cases, chatham] = await Promise.all([load("./recordings.json"), load("./chatham.json")]);
+  [cases, chatham, cron] = await Promise.all([
+    load("./recordings.json"), load("./chatham.json"), load("./node-cron.json"),
+  ]);
   for (const key of Object.keys(chatham)) {
     if (!key.startsWith("pr/")) continue;
     const time = key.split("/")[1];

@@ -1,6 +1,12 @@
 # BookingSpec playground
 
-[Open the playground](https://mailaustin37.github.io/bookingspec/) to compare local schedules with recorded output. Choose [APScheduler reminders](https://mailaustin37.github.io/bookingspec/#apscheduler) or [Cal.diy slots](https://mailaustin37.github.io/bookingspec/#cal-diy).
+[Open the playground](https://mailaustin37.github.io/bookingspec/) to compare local schedules with recorded output. Choose [node-cron schedules](https://mailaustin37.github.io/bookingspec/#node-cron), [APScheduler reminders](https://mailaustin37.github.io/bookingspec/#apscheduler) or [Cal.diy slots](https://mailaustin37.github.io/bookingspec/#cal-diy).
+
+## Save and reload a node-cron schedule
+
+[How a daily cron job became a Monday job](../articles/node-cron-roundtrip.md) starts with a 09:00 report. Compare **As entered**, **Reloaded** and **Author’s fix**. The week stays fixed at 4 to 10 January 2027 in UTC. Change **Expected** to **Mondays only** to see how the original lost runs can escape a test. With that expectation, try the second expression. One run is expected and one comes back, but the dates disagree. Reset restores the first daily case.
+
+## Compare APScheduler reminders
 
 For [the Chatham Islands investigation](../articles/apscheduler-chatham.md), select a time from 03:45 to 03:59. **PR #1147** misses Sunday. **Add 24 hours** puts it back an hour late. **Proposed fix** restores the requested local time. The UTC view changes both dates and times. Reset restores the selected example.
 
@@ -25,6 +31,8 @@ npm start
 The build downloads SHA-256 pinned copies of the [BookingSpec development wheel](https://github.com/mailaustin37/bookingspec/releases/tag/v0.1.0.dev1) and tzdata 2026.6 on the first run. Rebuilds use the local cache. The tests compare the Pyodide results with the native CLI, then check controls, duplicate offsets, recurrences and invalid input. Open [the local preview](http://127.0.0.1:8774/) after starting the server. Use `python3 serve.py --port 0 --open` if that port is occupied.
 
 ## What the examples represent
+
+The [node-cron recordings](inputs/node-cron.json) use the npm package called cron. For each expression, the first two lists come from [484cd86](https://github.com/kelektiv/node-cron/commit/484cd86619aafed58a0d44297710e274a75d1ce1) before and after converting CronTime to a string and parsing it again in UTC. The third comes from the same save and reload on [the author’s change](https://github.com/kelektiv/node-cron/commit/02db5dcd953762bac50b030c52cd0a3e02619706). Each capture asked for successive starts from 08:55 UTC on 4 January until 23:59 UTC on 10 January. The browser recalculates the differences with BookingSpec. It does not run cron or send reports.
 
 The APScheduler recordings in [chatham.json](inputs/chatham.json) come from the [replay attached to the PR review](https://github.com/agronholm/apscheduler/pull/1147#pullrequestreview-6451692694). The replay saved all 15 valid minutes for each of two runs, on commit 27529dd and with the candidate patch applied locally. The 24-hour example is an experiment derived from Saturday’s result. It is never attributed to APScheduler. The engine checks every case against the same local rule for the chosen time.
 
