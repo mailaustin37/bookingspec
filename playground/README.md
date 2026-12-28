@@ -6,6 +6,16 @@
 
 [How a daily cron job became a Monday job](../articles/node-cron-roundtrip.md) starts with a 09:00 report. Compare **As entered**, **Reloaded** and **Author’s fix**. The week stays fixed at 4 to 10 January 2027 in UTC. Change **Expected** to **Mondays only** to see how the original lost runs can escape a test. With that expectation, try the second expression. One run is expected and one comes back, but the dates disagree. Reset restores the first daily case.
 
+## Paste scheduled dates
+
+Choose [**Paste dates**](https://mailaustin37.github.io/bookingspec/#paste-dates) from any example. Set the first and last dates, repeat rule, time and time zone. The date range includes both ends. Weekly checks use the weekday of the first date. This is a separate check from the recordings.
+
+Try **Load example** and **Check schedule**. Tuesday 5 January 2027 is missing. Choose **Edit dates**, add `2027-01-05` on a new line and check again. Order does not matter. BookingSpec counts duplicates and reports dates outside the range as unexpected.
+
+Paste one start per line using invented dates. A date such as `2027-01-04` uses the scheduled time, so it only checks day coverage. To check punctuality, include the time, for example `2027-01-04 09:15`. Local times use the selected zone. For an exact instant, use `2027-01-04T09:00:00Z` or `2027-01-04T10:00+01:00`. For clock changes, use explicit offsets on observations and an unambiguous expected rule.
+
+Use **Download case** to save the converted recurrence for the CLI. For several appointments on the same day, an empty result set or a more complex schedule, use **Try your own JSON**.
+
 ## Compare APScheduler reminders
 
 For [the Chatham Islands investigation](../articles/apscheduler-chatham.md), select a time from 03:45 to 03:59. **PR #1147** misses Sunday. **Add 24 hours** puts it back an hour late. **Proposed fix** restores the requested local time. The UTC view changes both dates and times. Reset restores the selected example.

@@ -234,15 +234,16 @@ p {
 .action:hover {
   background: #203b94;
 }
-.intro .action {
-  color: var(--blue);
-  background: white;
-  border-color: #bcc9df;
-  font-weight: 600;
+.input-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
 }
-.intro .action:enabled:hover {
-  background: #edf3fd;
-  border-color: var(--blue);
+.intro > div:first-child {
+  flex: 1 1 460px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .workbench {
   border-radius: 12px;
@@ -645,7 +646,7 @@ summary {
   max-height: 265px;
   overflow: auto;
 }
-#plain li {
+#plain ul li {
   border-top: 1px solid #435176;
   padding: 8px 0;
   font: 500 13px/1.5 var(--mono);
@@ -653,6 +654,43 @@ summary {
 }
 #plain li.warn {
   color: #ffce96;
+}
+.date-strip {
+  display: flex;
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  gap: 5px;
+}
+.date-strip li {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 150px;
+  text-align: center;
+  font-size: 13px;
+  padding: 8px 0 5px;
+  background: #213758;
+  border-radius: 4px;
+  border-top: 3px solid var(--mint);
+}
+.date-strip time {
+  display: block;
+  font-weight: 650;
+  font-size: 16px;
+  color: white;
+}
+.date-strip b {
+  display: block;
+  font-size: 16px;
+  color: var(--mint);
+}
+.date-strip .exception {
+  background: #49343e;
+  border-color: var(--coral);
+}
+.date-strip .exception,
+.date-strip .exception b {
+  color: #ffc6b9;
 }
 footer {
   color: var(--slate);
@@ -693,6 +731,139 @@ textarea {
   padding: 14px;
   font: 500 13px/1.6 var(--mono);
   white-space: pre;
+}
+#dateFields {
+  margin: 20px 0 14px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+#dateFields legend,
+#dateFields label[for="dates"] {
+  padding: 0;
+  font-weight: 650;
+  font-size: 15px;
+}
+.date-range,
+.date-rule {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.date-rule {
+  grid-template-columns: 1fr 1fr 1.55fr;
+}
+.date-range label,
+.date-rule label {
+  min-width: 0;
+  color: var(--slate);
+  font-size: 13px;
+  font-weight: 560;
+}
+#dateFields input,
+#dateFields select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  margin-top: 4px;
+  border-radius: 6px;
+  border: 1px solid #bcc7df;
+  padding: 0 10px;
+  color: var(--ink);
+  background: white;
+  font: 550 15px var(--ui);
+}
+#dateFields .bar {
+  border-top: 1px solid var(--line);
+  padding: 8px 0 5px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+#dates {
+  font-size: 15px;
+  line-height: 26px;
+  padding: 9px 14px;
+  height: 176px;
+  background: repeating-linear-gradient(var(--paper) 0 25px, var(--line) 25px 26px) 0 9px local;
+}
+#dateFields p {
+  font-size: 13px;
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
+}
+#dateFields #timeHint {
+  margin-top: 2px;
+}
+#ruleHint:empty,
+#problem:empty {
+  display: none;
+}
+#source {
+  margin-bottom: 14px;
+}
+#editor .bar {
+  flex-wrap: wrap;
+}
+#editor .bar:first-child {
+  flex-wrap: nowrap;
+}
+#cancel {
+  min-width: 32px;
+  min-height: 32px;
+}
+@media (max-width: 540px) {
+  #editor {
+    max-width: calc(100vw - 20px);
+  }
+  #editor h2 {
+    font-size: 18px;
+  }
+  .date-strip {
+    gap: 3px;
+  }
+  .date-strip li {
+    font-size: 11px;
+  }
+  .date-strip b {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .date-rule {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .date-rule label:last-of-type {
+    grid-column: 1 / -1;
+  }
+  #dateFields input,
+  #dateFields select,
+  #dates {
+    font-size: 16px;
+    padding-inline: 6px;
+  }
+  #dates {
+    height: 124px;
+  }
+  #dateFields {
+    margin-top: 12px;
+  }
+  #apply {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 360px) {
+  #dateFields input[type="date"] {
+    font-size: 14px;
+  }
+  .date-range,
+  .date-rule {
+    gap: 7px;
+  }
+  #editor h2 {
+    font-size: 17px;
+  }
 }
 @media (max-width: 980px) {
   .wrap {

@@ -6,9 +6,9 @@ async function start() {
     fetch("./runtime/engine.zip").then((r) => r.arrayBuffer()),
   ]);
   const compare = connect(py, new Uint8Array(bytes));
-  self.onmessage = ({ data: { id, raw } }) => {
+  self.onmessage = ({ data: { id, raw, dates } }) => {
     try {
-      self.postMessage({ id, ...compare(raw) });
+      self.postMessage({ id, ...compare(raw, dates) });
     } catch {
       self.postMessage({ id, error: "The check failed. Reset the example or check your input." });
     }

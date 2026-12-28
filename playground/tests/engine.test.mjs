@@ -38,6 +38,76 @@ function verify(input) {
   );
   return { report, rows };
 }
+const week = {
+  first: "2027-01-04", last: "2027-01-10", frequency: "daily", clock: "09:00", zone: "UTC",
+};
+function paste(dates, rule = {}) {
+  return run(JSON.stringify({ ...week, ...rule, dates }), true);
+}
+function verifyList(dates, rule) {
+  const output = paste(dates, rule);
+  assert.equal(output.error, undefined);
+  assert.deepEqual(verify(output.converted), { report: output.report, rows: output.rows });
+  return output;
+}
+test("Pasting just Monday still checks the entire declared week", () => {
+  const { report, assumed } = verifyList("2027-01-04");
+  assert.equal(assumed, 1);
+  assert.equal(report.missing.length, 6);
+  assert.equal(report.missing[0], "2027-01-05T09:00:00Z");
+  assert.equal(report.missing.at(-1), "2027-01-10T09:00:00Z");
+  assert.equal(verifyList("2027-01-04", { frequency: "weekly" }).report.ok, true);
+  assert.equal(verifyList("2027-01-10").report.missing[0], "2027-01-04T09:00:00Z");
+});
+test("Pasted rows can be unordered, blank or separated by Windows line endings", () => {
+  const { report, assumed } = verifyList(" 2027-01-06 09:00 \r\n\r\n2027-01-04\r\n2027-01-05T10:00:00+01:00\r\n",
+    { last: "2027-01-06" });
+  assert.equal(report.ok, true);
+  assert.equal(assumed, 1);
+});
+test("Duplicate instants do not hide a missing date, even if the count matches", () => {
+  const { report } = verifyList("2027-01-04\n2027-01-04T10:00+01:00", { last: "2027-01-05" });
+  assert.equal(report.observed_count, report.expected_count);
+  assert.deepEqual(report.duplicates, ["2027-01-04T09:00:00Z"]);
+  assert.deepEqual(report.missing, ["2027-01-05T09:00:00Z"]);
+});
+test("Keep unexpected dates, late starts and fractional seconds", () => {
+  const { report } = verifyList("2027-01-04 09:01:00.125\n2027-01-11", { last: week.first });
+  assert.deepEqual(report.unexpected, ["2027-01-04T09:01:00.125000Z", "2027-01-11T09:00:00Z"]);
+  assert.deepEqual(report.missing, ["2027-01-04T09:00:00Z"]);
+});
+test("Weekly dates stay at local time across a London clock change", () => {
+  const { report, converted } = verifyList("2026-03-23\n2026-03-30 09:00", {
+    frequency: "weekly", first: "2026-03-23", last: "2026-04-02", zone: "Europe/London",
+  });
+  assert.equal(report.ok, true);
+  assert.deepEqual(converted.observed, ["2026-03-23T09:00:00Z", "2026-03-30T08:00:00Z"]);
+});
+test("The Chatham replay works with just two dates, including an offset change", () => {
+  const { report } = verifyList("2026-09-26\n2026-09-28", {
+    first: "2026-09-26", last: "2026-09-28", zone: "Pacific/Chatham", clock: "03:45",
+  });
+  assert.deepEqual(report.missing, ["2026-09-26T14:00:00Z"]);
+});
+test("Local gaps and folds are reported by line, explicit offsets remain distinct", () => {
+  const rule = { zone: "America/New_York", first: "2026-11-01", last: "2026-11-01" };
+  assert.match(paste("\n2026-11-01 01:30", rule).error, /Line 2.*ambiguous/);
+  assert.match(paste("2026-03-08 02:30", rule).error, /Line 1.*nonexistent/);
+  assert.match(paste("2026-11-01", { ...rule, clock: "01:30" }).error, /ambiguous/);
+  const { report } = verifyList("2026-11-01T01:30-04:00\n2026-11-01T01:30-05:00", rule);
+  assert.equal(report.unexpected.length, 2);
+  assert.equal(report.duplicates.length, 0);
+});
+test("Pasted data cannot silently roll over or skip a bad line", () => {
+  for (const bad of ["2027-02-29", "01/04/2027", "2027-01-04 25:00", "2027-01-04T09:00+01:67", "x"]) {
+    assert.match(paste("2027-01-04\n\n" + bad).error, /Line 3/);
+  }
+  assert.match(paste("  \n ").error, /at least one date/);
+  assert.match(paste(week.first, { last: "2027-01-03" }).error, /last date/);
+  assert.match(paste(week.first, { zone: "Unknown/City" }).error, /zone/);
+  assert.match(paste("2027-01-04\n".repeat(10001)).error, /10,000/);
+  assert.match(paste(" ".repeat(2097153)).error, /2 MiB/);
+});
 test("All twelve article runs agree with the native CLI", () => {
   assert.equal(Object.keys(cases).length, 12);
   for (const [key, c] of Object.entries(cases)) {

@@ -67,6 +67,7 @@ for z, label in ((bs, "bookingspec"), (tz, "tzdata")):
                 out / "licenses" / (label + "-" + name.split("/")[-1] + ".txt")
             ).write_bytes(z.read(name))
 with zipfile.ZipFile(out / "runtime" / "engine.zip", "w", zipfile.ZIP_DEFLATED) as pack:
+    pack.write("src/date_list.py", "date_list.py")
     for name in ("__init__.py", "core.py", "__main__.py", "samples/new-york.json"):
         pack.writestr("bookingspec/" + name, bs.read("bookingspec/" + name))
     for f in tz.namelist():

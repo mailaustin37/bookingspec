@@ -18,6 +18,10 @@ function element(tag, value, cls) {
 const two = (n) => String(n).padStart(2, "0");
 const at = (minutes) => two(Math.floor(minutes / 60) % 24) + ":" + two(minutes % 60);
 const editor = byId("editor");
+const form = byId("customForm");
+const fields = form.elements;
+const dateFields = byId("dateFields");
+let openDatesOnLoad = false;
 let cases,
   chatham,
   cron,
@@ -43,7 +47,8 @@ const chathamContext =
 const newYorkContext = byId("context").textContent;
 function chooseExample() {
   const hash = location.hash.slice(1);
-  example = ["apscheduler", "node-cron"].includes(hash) ? hash : "cal-diy";
+  openDatesOnLoad = hash === "paste-dates";
+  example = openDatesOnLoad ? "node-cron" : ["apscheduler", "node-cron"].includes(hash) ? hash : "cal-diy";
   const aps = isChatham();
   const job = isCron();
   text("question", job ? "Where did six runs go?" : aps ? "Where did Sunday’s 03:45 go?" : "Where did 13:00 go?");
@@ -80,7 +85,7 @@ const defaults = () => {
   utc = false;
 };
 function busy(yes) {
-  for (const id of ["baseline", "proposed", "date", "opens", "edit", "apply", "reset", "download",
+  for (const id of ["baseline", "proposed", "date", "opens", "edit", "paste", "apply", "reset", "download",
     "reminder", ...modes, "cronRange", "cronFrequency", ...recordings])
     byId(id).disabled = yes;
 }
@@ -96,10 +101,10 @@ function fail() {
     "The checker could not load. Reload the page to try again.",
   );
 }
-function run(raw, custom) {
+function run(raw, custom, dates = false) {
   busy(true);
-  worker.postMessage({ id: ++q, raw });
-  pending = { raw, custom };
+  worker.postMessage({ id: ++q, raw, dates });
+  pending = { raw, custom, dates };
 }
 let pending;
 function preset(keepSlot = false) {
@@ -122,21 +127,40 @@ function receive({ data: msg }) {
   }
   if (msg.id !== q) return;
   busy(false);
+  if (pending.custom && !editor.open) return;
   if (msg.error) {
     if (pending.custom) {
       text("problem", msg.error);
-      byId("source").focus();
+      const field = pending.dates ? byId("dates") : byId("source");
+      field.focus();
+      const line = pending.dates && /^Line (\d+)\./.exec(msg.error);
+      if (line) {
+        const lines = field.value.split("\n");
+        const index = Number(line[1]) - 1;
+        const start = lines.slice(0, index).reduce((n, s) => n + s.length + 1, 0);
+        field.setSelectionRange(start, start + lines[index].length);
+      }
+      byId("problem").scrollIntoView({ block: "nearest" });
       return;
     }
     return fail();
   }
-  if (pending.custom && !editor.open) return;
-  data = { ...pending, ...msg, input: JSON.parse(pending.raw) };
+  const input = msg.converted ?? JSON.parse(pending.raw);
+  data = { ...pending, ...msg, input };
+  if (pending.dates) {
+    data.fields = JSON.parse(pending.raw);
+    data.raw = JSON.stringify(input, null, 2);
+    utc = false;
+  }
   if (editor.open) editor.close();
   show("wait", false);
   show("results", true);
   show("summary", true);
   render();
+  if (openDatesOnLoad) {
+    openDatesOnLoad = false;
+    openEditor(true);
+  }
 }
 function render() {
   const { report: r, custom, input: c, rows } = data;
@@ -148,6 +172,11 @@ function render() {
   const job = !custom && isCron();
   const cal = !custom && !aps && !job;
   show("custom", custom);
+  show("customOrigin", custom);
+  show("dateOrigin", data.dates);
+  show("cronOrigin", job);
+  show("apsOrigin", aps);
+  show("calOrigin", cal);
   show("presets", cal);
   show("reminders", aps);
   show("cronControls", job);
@@ -166,6 +195,7 @@ function render() {
   press("utc", utc);
   press("local", !utc);
   byId("edit").querySelector("span").textContent = custom ? "Edit JSON" : "Try your own JSON";
+  byId("paste").querySelector("span").textContent = data.dates ? "Edit dates" : "Paste dates";
   const title = byId("question");
   if (custom) title.textContent = "Your schedule";
   else if (job) {
@@ -189,10 +219,28 @@ function render() {
         ? chathamContext
         : newYorkContext,
   );
+  if (data.dates) {
+    const { first, last, clock, frequency } = data.fields;
+    const repeat = frequency === "daily" ? "Daily" : "Weekly";
+    const range = rangeLabel.formatRange(new Date(first), new Date(last));
+    text("context", repeat + " at " + clock + " in " + r.zone + " · " + range);
+    text("customname", data.assumed
+      ? (data.assumed === 1 ? "1 date uses " : data.assumed + " dates use ") + clock + " by default."
+      : "Checking the supplied times.");
+    const diff = rows.find(([, , expected, n]) => n !== Number(expected));
+    if (!diff) title.textContent = data.assumed ? "All expected dates match" : "All scheduled runs match";
+    else {
+      const stamp = utc ? diff[0] : diff[1];
+      const label = !diff[3] ? "Missing" : !diff[2] ? "Unexpected" : "Duplicate";
+      title.textContent = label + " run on " + dayName.format(new Date(stamp.slice(0, 10))) +
+        (utc && r.zone !== "UTC" ? " (UTC)" : "");
+    }
+  }
   const count = same ? "Count matches" : "Counts differ";
+  const unit = data.dates && data.assumed === r.observed_count ? "Dates" : "Times";
   byId("status").replaceChildren(
     element("span", count, same ? "good" : "bad"),
-    element("span", wrong ? "Times differ" : "Times match", wrong ? "bad" : "good"),
+    element("span", unit + (wrong ? " differ" : " match"), wrong ? "bad" : "good"),
   );
   text("expected", r.expected_count + " slots");
   text("observed", r.observed_count + " slots");
@@ -207,7 +255,7 @@ function render() {
       r.observed_count + " returned",
       r.missing.length + " missing",
       r.unexpected.length + " unexpected",
-      r.duplicates.length + " duplicate copies",
+      r.duplicates.length + (r.duplicates.length === 1 ? " duplicate copy" : " duplicate copies"),
     ];
     text("summaryText", summary.join(", ") + ".");
     const panel = byId("plain");
@@ -229,9 +277,12 @@ function render() {
     const desc = items.length
       ? (items.length > 200 ? "First 200 of " : "") +
         items.length +
-        (visible.length ? " differing times" : " matching times")
+        (visible.length ? (items.length === 1 ? " difference" : " differences") :
+          (items.length === 1 ? " match" : " matches"))
       : "Both lists are empty.";
-    panel.replaceChildren(element("p", desc));
+    panel.replaceChildren();
+    if (data.dates) showShortSchedule(panel, rows);
+    panel.append(element("p", desc));
     if (items.length) panel.append(list);
     return;
   }
@@ -338,6 +389,32 @@ function render() {
 const dayName = new Intl.DateTimeFormat("en-GB", {
   weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
 });
+const rangeLabel = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+function showShortSchedule(panel, rows) {
+  if (rows.length < 2 || rows.length > 7) return;
+  const dates = rows.map(row => row[utc ? 0 : 1].slice(0, 10));
+  // A date strip cannot explain two different times on the same day.
+  if (new Set(dates).size !== dates.length) return;
+  const strip = element("ol", undefined, "date-strip");
+  strip.setAttribute("aria-label", "Schedule by date");
+  rows.forEach(([, , expected, n], i) => {
+    const day = dayName.format(new Date(dates[i]));
+    const state = !expected ? "Unexpected" : !n ? "Missing" : n > 1 ? "Duplicate" : "Matched";
+    const cell = element("li", undefined, state === "Matched" ? "present" : "exception");
+    cell.setAttribute("aria-label", day + ", " + state + ", " + n + " returned");
+    cell.title = day + " · " + state;
+    const [weekday, number, month] = day.split(" ");
+    const date = element("time", number);
+    date.dateTime = dates[i];
+    date.append(element("span", " " + month, "wide"));
+    const symbol = !expected ? "+" : !n ? "×" : n > 1 ? "×" + n : "✓";
+    cell.append(element("span", weekday), date, element("b", symbol));
+    strip.append(cell);
+  });
+  panel.append(strip);
+}
 function rowLabel(id, label) {
   const heading = element("th", label);
   heading.scope = "row";
@@ -503,23 +580,72 @@ byId("reset").onclick = () => {
   defaults();
   preset();
 };
+const exampleWeek = {
+  first: "2027-01-04", last: "2027-01-10", frequency: "daily", clock: "09:00", zone: "UTC",
+  dates: "2027-01-04\n2027-01-06\n2027-01-07\n2027-01-08\n2027-01-09\n2027-01-10",
+};
+for (const zone of new Set(["UTC", "Europe/London", "America/New_York", "Pacific/Chatham",
+  ...(Intl.supportedValuesOf?.("timeZone") ?? [])])) {
+  byId("timeZones").append(new Option(zone, zone));
+}
+function hints() {
+  const weekly = fields.frequency.value === "weekly";
+  const first = fields.first.valueAsDate;
+  const day = first?.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+  text("ruleHint", weekly && first ? "Expect one run every " + day + ", starting on the first date." :
+    "Check every day, including the first and last dates.");
+  text("timeHint", "Dates without a time use " + (fields.clock.value || "the run time") +
+    ". Times without an offset use " + (fields.zone.value.trim() || "the selected zone") + ".");
+}
+function fillDates(values) {
+  for (const [key, value] of Object.entries(values)) fields[key].value = value;
+  text("problem", "");
+  hints();
+}
 function restore() {
-  byId("source").value = data.raw;
+  if (dateFields.hidden) byId("source").value = data.raw;
+  else if (data.fields) fillDates(data.fields);
+  else if (isChatham() && !data.custom) {
+    fillDates({ first: "2026-09-26", last: "2026-09-28", frequency: "daily",
+      clock: data.input.start.slice(11, 16), zone: data.input.zone, dates: "" });
+  } else {
+    fillDates({ ...exampleWeek, frequency: isCron() && !data.custom ? data.input.frequency : "daily", dates: "" });
+  }
   text("problem", "");
 }
-byId("edit").onclick = () => {
+function openEditor(dates) {
+  dateFields.hidden = dateFields.disabled = !dates;
+  show("source", !dates);
+  show("jsonHint", !dates);
+  text("dialogTitle", dates ? "Check scheduled dates" : "Check your own schedule");
+  text("reload", dates && !data.fields ? "Clear list" : "Restore input");
   restore();
   editor.showModal();
-  byId("source").focus();
-  byId("source").setSelectionRange(0, 0);
-  byId("source").scrollTop = 0;
+  const area = byId(dates ? "dates" : "source");
+  area.focus({ preventScroll: true });
+  area.setSelectionRange(0, 0);
+  area.scrollTop = editor.scrollTop = 0;
+}
+byId("edit").onclick = () => openEditor(false);
+byId("paste").onclick = () => openEditor(true);
+dateFields.oninput = () => {
+  text("problem", "");
+  hints();
 };
-byId("reload").onclick = restore;
+byId("exampleDates").onclick = () => fillDates(exampleWeek);
+byId("reload").onclick = () => {
+  if (dateFields.hidden || data.fields) return restore();
+  byId("dates").value = "";
+  text("problem", "");
+  byId("dates").focus();
+};
 byId("cancel").onclick = () => editor.close();
-byId("customForm").onsubmit = (e) => {
+form.onsubmit = (e) => {
   e.preventDefault();
   text("problem", "");
-  run(byId("source").value, true);
+  const dates = !dateFields.hidden;
+  const raw = dates ? JSON.stringify(Object.fromEntries(new FormData(form))) : byId("source").value;
+  run(raw, true, dates);
 };
 byId("download").onclick = () => {
   const url = URL.createObjectURL(new Blob([data.raw + "\n"], { type: "application/json" }));
