@@ -286,6 +286,7 @@
           <code>bookingspec check</code> with its filename to repeat the check locally.
         </p>
       </details>
+      <div id="countSettings" hidden></div>
       <footer>
         <span>BookingSpec 0.1.0.dev1</span>
         <a href="./licenses/">Licences</a>
@@ -328,6 +329,7 @@
             aria-describedby="pasteHint timeHint problem"></textarea>
           <p id="pasteHint">One start per line, in YYYY-MM-DD format. Use test data. Your list stays in this tab.</p>
           <p id="timeHint"></p>
+          <div id="countEditor" hidden></div>
         </fieldset>
         <p id="jsonHint">
           Use invented data. Paste a BookingSpec case with timestamps from your scheduler. It stays in this
@@ -350,6 +352,7 @@
         </div>
       </form>
     </dialog>
+    <script type="module" src="counts.mjs"></script>
     <script type="module" src="app.mjs"></script>
   </body>
 </html>

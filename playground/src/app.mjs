@@ -21,6 +21,8 @@ const editor = byId("editor");
 const form = byId("customForm");
 const fields = form.elements;
 const dateFields = byId("dateFields");
+let guided = false;
+const noteStage = stage => window.dispatchEvent(new CustomEvent("bookingspec-stage", { detail: stage }));
 let openDatesOnLoad = false;
 let cases,
   chatham,
@@ -104,7 +106,7 @@ function fail() {
 function run(raw, custom, dates = false) {
   busy(true);
   worker.postMessage({ id: ++q, raw, dates });
-  pending = { raw, custom, dates };
+  pending = { raw, custom, dates, guided: dates && guided };
 }
 let pending;
 function preset(keepSlot = false) {
@@ -157,6 +159,7 @@ function receive({ data: msg }) {
   show("results", true);
   show("summary", true);
   render();
+  if (pending.dates) noteStage(pending.guided ? "example_check" : "other_check");
   if (openDatesOnLoad) {
     openDatesOnLoad = false;
     openEditor(true);
@@ -603,6 +606,7 @@ function fillDates(values) {
   hints();
 }
 function restore() {
+  guided = Boolean(data.fields && data.guided);
   if (dateFields.hidden) byId("source").value = data.raw;
   else if (data.fields) fillDates(data.fields);
   else if (isChatham() && !data.custom) {
@@ -621,6 +625,7 @@ function openEditor(dates) {
   text("reload", dates && !data.fields ? "Clear list" : "Restore input");
   restore();
   editor.showModal();
+  if (dates) noteStage("form_open");
   const area = byId(dates ? "dates" : "source");
   area.focus({ preventScroll: true });
   area.setSelectionRange(0, 0);
@@ -632,9 +637,13 @@ dateFields.oninput = () => {
   text("problem", "");
   hints();
 };
-byId("exampleDates").onclick = () => fillDates(exampleWeek);
+byId("exampleDates").onclick = () => {
+  guided = true;
+  fillDates(exampleWeek);
+};
 byId("reload").onclick = () => {
   if (dateFields.hidden || data.fields) return restore();
+  guided = false;
   byId("dates").value = "";
   text("problem", "");
   byId("dates").focus();
@@ -660,6 +669,7 @@ byId("download").onclick = () => {
     link.download = "cal-diy-" + revision + "-" + data.input.date + "-" + data.input.opens.slice(0, 2) + ".json";
   }
   link.click();
+  if (data.dates) noteStage("download_request");
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 };
 async function start() {

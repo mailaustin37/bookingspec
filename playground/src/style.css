@@ -1464,3 +1464,43 @@ textarea {
   #cronControls:not([hidden]) ~ .reset span { display: none; }
   #cronControls:not([hidden]) ~ .reset { width: 36px; }
 }
+
+#countSettings, #dateFields #countEditor {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+  text-align: left;
+}
+#countSettings { margin: 26px 0 18px; max-width: 590px; }
+.countChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font: 650 14px/1.4 var(--ui);
+  cursor: pointer;
+}
+.countChoice input, #dateFields .countChoice input {
+  flex: none;
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--blue);
+}
+.countHint, #dateFields .countHint {
+  font: 450 13px/1.5 var(--ui);
+  margin: 3px 0 3px 26px;
+  color: var(--slate);
+}
+.countNotice {
+  margin: 5px 0 0 26px;
+  font: 450 13px/1.5 var(--ui);
+  color: var(--slate);
+}
+.countNotice summary {
+  color: var(--blue);
+  cursor: pointer;
+  font-weight: 600;
+}
+.countNotice p { margin: 6px 0; }

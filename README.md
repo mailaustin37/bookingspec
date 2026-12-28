@@ -8,6 +8,8 @@ BookingSpec checks **which appointments** a scheduler returned. It compares time
 
 **[Paste dates in your browser](https://mailaustin37.github.io/bookingspec/#paste-dates)** to check a daily or weekly schedule. No installation or JSON needed. Set the expected range, time and time zone independently of the results. Paste one start per line and choose **Check schedule**. Your list stays in the browser.
 
+You can opt into [a short usage pilot](playground/README.md#optional-paste-dates-counters) on the hosted playground. Sharing is off by default. The counter receives only the names of actions you take.
+
 Try **Load example**, then **Check schedule**. Tuesday 5 January is missing. Choose **Edit dates** and add `2027-01-05` on its own line. All seven dates now match. Change that entry to `2027-01-05 09:15` and check again. The count still matches, but Tuesday’s 09:00 run is missing and 09:15 is unexpected.
 
 A date alone checks day coverage because BookingSpec assumes the scheduled time. Include actual times to catch early or late runs. [Supported formats and time zones](playground/README.md#paste-scheduled-dates) · [More complex schedules](#test-your-own-schedule)

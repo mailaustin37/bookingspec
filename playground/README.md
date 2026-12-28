@@ -26,7 +26,15 @@ Select the last red slot at 18:45. Switch from **Original** to **Proposed fix**.
 
 **Try your own JSON** starts from the selected case. To reproduce the article's false pass, reset the example, open the editor and change only the declared hours to 14:00 and 19:00. This makes the comparison agree by changing the requirement. To check a real implementation, keep the requirement fixed and supply the starts from a synthetic run of that implementation.
 
-The timeline covers the twelve recorded New York cases. The editor accepts BookingSpec availability and recurrence inputs and shows a text comparison, including up to 200 distinct instants. The totals cover the entire input. Downloading a case saves the input JSON for reuse with the CLI. Use invented data. The page runs the checks in a local browser worker and has no analytics, remote scripts or upload service.
+The timeline covers the twelve recorded New York cases. The editor accepts BookingSpec availability and recurrence inputs and shows a text comparison, including up to 200 distinct instants. The totals cover the entire input. Downloading a case saves the input JSON for reuse with the CLI. Use invented data. All checks run in a local browser worker.
+
+## Optional Paste dates counters
+
+The hosted playground runs a 30-day pilot from 28 December 2026 at 21:50 UTC until 27 January 2027 at 21:50 UTC. Sharing starts off on every page load. Untick the box to stop. All checks and downloads work without it.
+
+When enabled, the page sends a fixed event name to a Cloudflare Worker for each stage reached, at most once per page load. The stages are having the form open, checking the supplied example (including edits), checking another list and requesting a download after a date check. An invalid list does not count as a completed check.
+
+The counter keeps aggregate totals by UTC day for up to 30 days. It does not collect schedule contents, results, cookies or visitor IDs. [Cloudflare](https://www.cloudflare.com/privacypolicy/) processes network information such as IP addresses. Turning sharing off cannot remove prior increments from an aggregate. These counts measure activity on consenting page loads. They cannot tell us how many people used the tool or whether they adopted it.
 
 ## Rebuild
 

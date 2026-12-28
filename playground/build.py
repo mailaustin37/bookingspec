@@ -77,6 +77,7 @@ for file in (
     "index.html",
     "style.css",
     "app.mjs",
+    "counts.mjs",
     "chatham.mjs",
     "node-cron.mjs",
     "engine.mjs",
