@@ -368,17 +368,18 @@
           <p id="timeHint"></p>
           <div id="countEditor" hidden></div>
         </fieldset>
-        <p id="jsonHint">
-          Use invented data. Paste a BookingSpec case with timestamps from your scheduler. It stays in this
-          tab.
-        </p>
+        <div id="jsonHint">
+          <p>Use invented data. Paste a BookingSpec case with timestamps from your scheduler. It stays in this tab.</p>
+          <p><strong>Comparing two runs?</strong> Keep the expected rule and date range fixed.
+            Replace only the timestamps in <code>observed</code>.</p>
+        </div>
         <textarea
           id="source"
           aria-label="BookingSpec case in JSON"
           autocomplete="off"
           spellcheck="false"
           autocapitalize="off"
-          aria-describedby="problem"
+          aria-describedby="jsonHint problem"
         ></textarea>
         <p id="problem" role="alert"></p>
         <div class="bar">
