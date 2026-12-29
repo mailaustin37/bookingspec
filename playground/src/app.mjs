@@ -1,5 +1,6 @@
 import { reminderCase, reminderDays } from "./chatham.mjs";
 import { cronCase, cronWeek } from "./node-cron.mjs";
+import { agendaPair, weekends } from "./agenda.mjs";
 
 const byId = (id) => document.getElementById(id);
 const show = (id, visible) => {
@@ -27,6 +28,8 @@ let openDatesOnLoad = false;
 let cases,
   chatham,
   cron,
+  agenda,
+  server = "New York",
   example,
   recording = "reloaded",
   mode = "pr",
@@ -42,32 +45,55 @@ const clock = (row) => (utc ? row[0] : row[1]).slice(11, 16);
 const modes = ["pr", "elapsed", "patched"];
 const recordings = ["entered", "reloaded", "fixed"];
 const isChatham = () => example === "apscheduler";
+const isAgenda = () => example === "agenda";
+const servers = [...document.querySelectorAll("#agendaControls button")];
 const isCron = () => example === "node-cron";
 const cronContext = "A daily report is due at 09:00 UTC. Compare the week before and after saving its schedule.";
 const chathamContext =
   "A daily reminder in the Chatham Islands. On 27 September 2026, the clock jumped from 02:44:59 to 03:45:00.";
 const newYorkContext = byId("context").textContent;
+const examples = {
+  "cal-diy": {
+    title: "Cal.diy slots", article: "cal-diy-appointments", reset: "New York",
+    question: "Where did 13:00 go?", context: newYorkContext,
+  },
+  apscheduler: {
+    title: "APScheduler reminders", article: "apscheduler-chatham", reset: "Chatham",
+    question: "Where did Sunday’s 03:45 go?", context: chathamContext,
+  },
+  "node-cron": {
+    title: "node-cron schedules", article: "node-cron-roundtrip", reset: "node-cron",
+    question: "Where did six runs go?", context: cronContext,
+  },
+  agenda: {
+    title: "Agenda jobs", article: "agenda-server-timezone", reset: "Tokyo",
+    question: "How far apart are the jobs?", context: "Two daily jobs in Tokyo, an hour apart.",
+  },
+};
 function chooseExample() {
   const hash = location.hash.slice(1);
   openDatesOnLoad = hash === "paste-dates";
-  example = openDatesOnLoad ? "node-cron" : ["apscheduler", "node-cron"].includes(hash) ? hash : "cal-diy";
+  example = openDatesOnLoad ? "node-cron" : Object.hasOwn(examples, hash) ? hash : "cal-diy";
+  const info = examples[example];
   const aps = isChatham();
   const job = isCron();
-  text("question", job ? "Where did six runs go?" : aps ? "Where did Sunday’s 03:45 go?" : "Where did 13:00 go?");
-  text("context", job ? cronContext : aps ? chathamContext : newYorkContext);
+  const pair = isAgenda();
+  text("question", info.question);
+  text("context", info.context);
   for (const link of document.querySelectorAll(".examples a")) {
     if (link.hash === "#" + example) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  const slug = job ? "node-cron-roundtrip" : aps ? "apscheduler-chatham" : "cal-diy-appointments";
-  byId("article").href = "https://github.com/mailaustin37/bookingspec/blob/main/articles/" + slug + ".md";
-  document.title = (job ? "node-cron schedules" : aps ? "APScheduler reminders" : "Cal.diy slots") + " | BookingSpec Playground";
-  byId("reset").title = job ? "Reset the node-cron example" : aps ? "Reset the Chatham example" : "Reset the New York example";
-  show("calOrigin", !aps && !job);
+  byId("article").href = "https://github.com/mailaustin37/bookingspec/blob/main/articles/" + info.article + ".md";
+  document.title = info.title + " | BookingSpec Playground";
+  byId("reset").title = "Reset the " + info.reset + " example";
+  show("calOrigin", !aps && !job && !pair);
+  show("agendaOrigin", pair);
   show("apsOrigin", aps);
   show("cronOrigin", job);
   show("custom", false);
-  show("presets", !aps && !job);
+  show("presets", !aps && !job && !pair);
+  show("agendaControls", pair);
   show("reminders", aps);
   show("cronControls", job);
   byId("origin").open = false;
@@ -75,7 +101,17 @@ function chooseExample() {
   defaults();
   preset();
 }
+function setReportTimes(minute) {
+  const hour = weekends[byId("agendaDate").value].hour;
+  const select = byId("agendaMinute");
+  select.replaceChildren(...Array.from({ length: 60 }, (_, i) =>
+    new Option("Report " + at(hour * 60 + i), two(i))));
+  select.value = minute;
+}
 const defaults = () => {
+  server = "New York";
+  byId("agendaDate").value = "2027-03-14";
+  if (isAgenda()) setReportTimes("30");
   mode = "pr";
   recording = "reloaded";
   byId("cronRange").value = "month-range";
@@ -87,7 +123,8 @@ const defaults = () => {
   utc = false;
 };
 function busy(yes) {
-  for (const id of ["baseline", "proposed", "date", "opens", "edit", "paste", "apply", "reset", "download",
+  for (const button of servers) button.disabled = yes;
+  for (const id of ["agendaDate", "agendaMinute", "baseline", "proposed", "date", "opens", "edit", "paste", "apply", "reset", "download",
     "reminder", ...modes, "cronRange", "cronFrequency", ...recordings])
     byId(id).disabled = yes;
 }
@@ -103,9 +140,9 @@ function fail() {
     "The checker could not load. Reload the page to try again.",
   );
 }
-function run(raw, custom, dates = false) {
+function run(raw, custom, dates = false, companion) {
   busy(true);
-  worker.postMessage({ id: ++q, raw, dates });
+  worker.postMessage({ id: ++q, raw, dates, companion });
   pending = { raw, custom, dates, guided: dates && guided };
 }
 let pending;
@@ -116,6 +153,12 @@ function preset(keepSlot = false) {
   for (const id of modes) press(id, mode === id);
   for (const id of recordings) press(id, recording === id);
   if (!ready || !cases) return;
+  if (isAgenda()) {
+    for (const button of servers)
+      button.setAttribute("aria-pressed", String(button.textContent === server));
+    const { report, email } = agendaPair(agenda, byId("agendaDate").value, server, byId("agendaMinute").value);
+    return run(JSON.stringify(report, null, 2), false, false, JSON.stringify(email));
+  }
   const input = isCron()
     ? cronCase(cron[byId("cronRange").value][recording], byId("cronFrequency").value)
     : isChatham() ? reminderCase(chatham, mode, byId("reminder").value) : cases[key()];
@@ -168,12 +211,21 @@ function receive({ data: msg }) {
 function render() {
   const { report: r, custom, input: c, rows } = data;
   const day = c.date,
-    wrong = !r.ok;
-  const same = r.expected_count === r.observed_count;
+    wrong = !r.ok || data.companion?.report.ok === false;
+  const same = r.expected_count === r.observed_count && (!data.companion ||
+    data.companion.report.expected_count === data.companion.report.observed_count);
   const first = rows[0];
   const aps = !custom && isChatham();
   const job = !custom && isCron();
-  const cal = !custom && !aps && !job;
+  const pair = !custom && isAgenda();
+  const cal = !custom && !aps && !job && !pair;
+  show("agendaControls", pair);
+  show("agendaOrigin", pair);
+  show("emailRun", pair);
+  show("jobGap", pair);
+  byId("dailyTable").setAttribute("aria-label", pair ? "Report and email start times" : "Daily reminder comparison");
+  byId("daily").classList.toggle("agenda", pair);
+  text("downloadLabel", pair ? "Download report case" : "Download case");
   show("custom", custom);
   show("customOrigin", custom);
   show("dateOrigin", data.dates);
@@ -187,13 +239,13 @@ function render() {
   show("cronDates", job);
   show("cronRule", job);
   show("zones", !job && r.zone !== "UTC");
-  show("daily", aps);
-  show("dailyDetail", aps);
+  show("daily", aps || pair);
+  show("dailyDetail", aps || pair);
   show("visual", cal);
   show("plain", custom);
   show("detail", cal);
   text("customname", r.zone + " / " + r.kind);
-  text("local", custom ? r.zone : aps ? "Chatham" : "New York");
+  text("local", custom ? r.zone : pair ? "Tokyo" : aps ? "Chatham" : "New York");
   text("head", custom ? "Comparison" : "What changed?");
   press("utc", utc);
   press("local", !utc);
@@ -201,6 +253,7 @@ function render() {
   byId("paste").querySelector("span").textContent = data.dates ? "Edit dates" : "Paste dates";
   const title = byId("question");
   if (custom) title.textContent = "Your schedule";
+  else if (pair) title.textContent = wrong ? "Both jobs due at once" : "An hour between jobs";
   else if (job) {
     if (c.frequency === "weekly") {
       if (!wrong) title.textContent = "A passing test with six runs gone";
@@ -218,9 +271,7 @@ function render() {
     "context",
     custom
       ? "Compare the declared schedule with the times returned by your system."
-      : job ? cronContext : aps
-        ? chathamContext
-        : newYorkContext,
+      : pair ? agendaContext(c) : examples[example].context,
   );
   if (data.dates) {
     const { first, last, clock, frequency } = data.fields;
@@ -289,6 +340,7 @@ function render() {
     if (items.length) panel.append(list);
     return;
   }
+  if (pair) return renderAgenda(rows, data.companion.rows);
   if (aps) return renderReminders(rows, r);
   if (job) return renderCron(rows, r);
   const zoneDelta = Number(first[0].slice(11, 13)) - Number(first[1].slice(11, 13));
@@ -466,13 +518,47 @@ function renderCron(rows, report) {
   }
   text("summaryText", message);
 }
-function renderReminders(rows, report) {
-  const days = reminderDays(rows);
+function agendaContext(input) {
+  const due = input.start.slice(11, 16);
+  const email = at(Number(due.slice(0, 2)) * 60 + Number(due.slice(3)) + 60);
+  return "A report at " + due + " and an email at " + email + " in Tokyo. Change the server’s time zone.";
+}
+function renderAgenda(rows, emailRows) {
+  const reports = reminderDays(rows);
+  const emails = reminderDays(emailRows);
+  renderDays(reports, true);
+  rowLabel("emailRun", "Email start");
+  rowLabel("jobGap", "Gap");
+  const gaps = reports.map(({ actual }, i) => {
+    const email = emails[i].actual;
+    const gap = (Date.parse(email.instant) - Date.parse(actual.instant)) / 60000;
+    const stamp = utc ? email.instant : email.local;
+    byId("emailRun").append(element("td", stamp.slice(11, 16)));
+    byId("jobGap").append(element("td", gap + " min", gap === 0 ? "together" : ""));
+    return gap;
+  });
+  const sunday = reports[1];
+  const together = gaps[1] === 0;
+  const due = sunday.expected.local.slice(11, 16);
+  const actual = sunday.actual.local.slice(11, 16);
+  const host = byId("agendaDate").value === "2027-03-14" ? "New York" : "London";
+  text("interval", gaps[1] + (utc ? " min on Saturday UTC" : " min on Sunday"));
+  text("readout", utc
+    ? "Tokyo is nine hours ahead of UTC. Both Sunday jobs fall on Saturday in UTC. The server is still set to " + server + "."
+    : "On the " + server + " server, the report " + (together
+      ? "moves from " + due + " to " + actual + " on Sunday. The email stays at " + actual + "."
+      : "stays at " + due + " each day. The email follows an hour later."));
+  text("head", together ? "Six starts, one an hour late" : "All six starts match");
+  text("summaryText", together
+    ? "The " + host + " clock skips " + due + " that Sunday. Tokyo’s clock doesn’t. The parser moves the report forward before applying Tokyo’s time zone. Try the UTC server."
+    : "Try the " + host + " server on the same dates. The jobs still belong to Tokyo, but the server skips the report’s hour that Sunday.");
+}
+function renderDays(days, pair) {
   const stamp = (start) => (utc ? start.instant : start.local);
   const time = (start) => stamp(start).slice(11, 16);
-  rowLabel("days", utc ? "UTC" : "Chatham");
-  rowLabel("planned", "Expected");
-  rowLabel("returned", "Returned");
+  rowLabel("days", utc ? "UTC" : pair ? "Tokyo" : "Chatham");
+  rowLabel("planned", pair ? "Report due" : "Expected");
+  rowLabel("returned", pair ? "Report start" : "Returned");
   for (const { expected, actual } of days) {
     const date = stamp(expected).slice(0, 10);
     const [weekday, ...rest] = dayName.format(new Date(date)).split(" ");
@@ -489,6 +575,10 @@ function renderReminders(rows, report) {
     byId("planned").append(planned);
     byId("returned").append(returned);
   }
+}
+function renderReminders(rows, report) {
+  const days = reminderDays(rows);
+  renderDays(days, false);
   const [saturday, sunday] = days;
   const hours = (Date.parse(sunday.expected.instant) - Date.parse(saturday.expected.instant)) / 3600000;
   text("interval", hours + " hours apart");
@@ -549,6 +639,17 @@ function inspect(i, focus = false) {
 }
 byId("prev").onclick = () => inspect(slot - 1);
 byId("next").onclick = () => inspect(slot + 1);
+for (const button of servers) {
+  button.onclick = () => {
+    server = button.textContent;
+    preset();
+  };
+}
+byId("agendaDate").onchange = () => {
+  setReportTimes(byId("agendaMinute").value);
+  preset();
+};
+byId("agendaMinute").onchange = preset;
 byId("date").onchange = preset;
 byId("reminder").onchange = preset;
 byId("cronRange").onchange = preset;
@@ -609,7 +710,11 @@ function restore() {
   guided = Boolean(data.fields && data.guided);
   if (dateFields.hidden) byId("source").value = data.raw;
   else if (data.fields) fillDates(data.fields);
-  else if (isChatham() && !data.custom) {
+  else if (isAgenda() && !data.custom) {
+    const { first, last } = weekends[byId("agendaDate").value];
+    fillDates({ first, last, frequency: "daily", clock: data.input.start.slice(11, 16),
+      zone: data.input.zone, dates: "" });
+  } else if (isChatham() && !data.custom) {
     fillDates({ first: "2026-09-26", last: "2026-09-28", frequency: "daily",
       clock: data.input.start.slice(11, 16), zone: data.input.zone, dates: "" });
   } else {
@@ -661,7 +766,10 @@ byId("download").onclick = () => {
   const link = element("a");
   link.href = url;
   if (data.custom) link.download = "bookingspec-case.json";
-  else if (isCron()) {
+  else if (isAgenda()) {
+    link.download = ["agenda-report", server.toLowerCase().replace(" ", "-"), byId("agendaDate").value,
+      data.input.start.slice(11, 16).replace(":", "")].join("-") + ".json";
+  } else if (isCron()) {
     link.download = ["node-cron", byId("cronRange").value, recording, data.input.frequency].join("-") + ".json";
   } else if (isChatham()) {
     link.download = "apscheduler-" + mode + "-" + data.input.start.slice(11, 16).replace(":", "") + ".json";
@@ -677,8 +785,8 @@ async function start() {
   window.addEventListener("hashchange", chooseExample);
   chooseExample();
   const load = async (path) => (await fetch(path)).json();
-  [cases, chatham, cron] = await Promise.all([
-    load("./recordings.json"), load("./chatham.json"), load("./node-cron.json"),
+  [cases, chatham, cron, agenda] = await Promise.all([
+    load("./recordings.json"), load("./chatham.json"), load("./node-cron.json"), load("./agenda.json"),
   ]);
   for (const key of Object.keys(chatham)) {
     if (!key.startsWith("pr/")) continue;

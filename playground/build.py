@@ -80,6 +80,7 @@ for file in (
     "counts.mjs",
     "chatham.mjs",
     "node-cron.mjs",
+    "agenda.mjs",
     "engine.mjs",
     "worker.mjs",
     "mark.svg",
@@ -90,4 +91,5 @@ for file in (
 shutil.copyfile("inputs/recordings.json", out / "recordings.json")
 shutil.copyfile("inputs/chatham.json", out / "chatham.json")
 shutil.copyfile("inputs/node-cron.json", out / "node-cron.json")
-print("Built the BookingSpec playground with Cal.diy, APScheduler and node-cron recordings.")
+shutil.copyfile("inputs/agenda.json", out / "agenda.json")
+print("Built the BookingSpec playground with Cal.diy, APScheduler, node-cron and Agenda recordings.")

@@ -1504,3 +1504,92 @@ textarea {
   font-weight: 600;
 }
 .countNotice p { margin: 6px 0; }
+
+/* Keep the server selector separate from the display clock in the table. */
+#agendaControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#agendaControls .modes span {
+  color: var(--slate);
+  font-size: 14px;
+}
+#daily.agenda td { padding-block: 10px; }
+#daily.agenda #planned td {
+  color: #d6e3fb;
+  background: none;
+  border-color: transparent;
+  font-size: 16px;
+  padding-block: 3px;
+}
+#daily.agenda #planned .absent { color: var(--gold); }
+#daily #jobGap td {
+  font-size: 15px;
+  background: none;
+  border: 0;
+  padding: 6px 0 0;
+}
+#jobGap td::before {
+  content: "";
+  display: block;
+  width: 76%;
+  height: 4px;
+  margin: 0 auto 8px;
+  background: currentColor;
+  border-radius: 3px;
+}
+#daily #jobGap .together { color: var(--coral); }
+#jobGap .together::before { width: 4px; }
+@media (max-width: 940px) {
+  #agendaControls {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 10px;
+  }
+  #agendaControls .modes {
+    margin: 0;
+    grid-column: 1/-1;
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+}
+@media (max-width: 790px) {
+  #agendaControls {
+    width: 100%;
+    grid-template-columns: 1fr 1fr 80px;
+  }
+  #agendaControls:not([hidden]) ~ .reset {
+    top: auto;
+    bottom: 13px;
+  }
+  .examples .wide { display: none; }
+}
+@media (max-width: 620px) {
+  #agendaControls .modes span { font-size: 12px; }
+  #daily.agenda #planned td,
+  #daily #jobGap td { font-size: 12px; }
+  #daily.agenda th:first-child { width: 55px; }
+  #agendaControls .pick > svg:first-child { display: none; }
+  #agendaControls select { padding-left: 8px; }
+}
+@media (max-width: 480px) {
+  .examples { justify-content: space-between; gap: 5px; }
+  #agendaControls {
+    gap: 6px;
+    grid-template-columns: 1fr 1fr 32px;
+  }
+  #agendaControls:not([hidden]) ~ .reset { width: 34px; }
+  #agendaControls:not([hidden]) ~ .reset span { display: none; }
+  #agendaControls .modes { gap: 4px; }
+  #agendaControls .modes button { font-size: 12px; }
+}
+@media (max-width: 360px) {
+  #agendaControls { grid-template-columns: 1fr 1fr; }
+  #agendaControls:not([hidden]) ~ .reset {
+    position: static;
+    margin-left: auto;
+  }
+}

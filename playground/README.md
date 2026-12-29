@@ -1,6 +1,12 @@
 # BookingSpec playground
 
-[Open the playground](https://mailaustin37.github.io/bookingspec/) to compare local schedules with recorded output. Choose [node-cron schedules](https://mailaustin37.github.io/bookingspec/#node-cron), [APScheduler reminders](https://mailaustin37.github.io/bookingspec/#apscheduler) or [Cal.diy slots](https://mailaustin37.github.io/bookingspec/#cal-diy).
+[Open the playground](https://mailaustin37.github.io/bookingspec/) to compare local schedules with recorded output. Choose [Agenda jobs](https://mailaustin37.github.io/bookingspec/#agenda), [node-cron schedules](https://mailaustin37.github.io/bookingspec/#node-cron), [APScheduler reminders](https://mailaustin37.github.io/bookingspec/#apscheduler) or [Cal.diy slots](https://mailaustin37.github.io/bookingspec/#cal-diy).
+
+## Change the server’s time zone for a Tokyo job
+
+[Why did two Tokyo jobs get the same start time?](../articles/agenda-server-timezone.md) follows a report and an email due an hour apart. Start on **14 Mar 2027** with the **New York** server. Switch the server to **UTC**. The hour returns. Try **28 Mar 2027** with **London** and choose any minute of the report’s hour. The email is always due an hour later. The Tokyo and UTC buttons inside the results panel only change the display.
+
+**Download report case** saves the selected report’s three starts. To compare two servers in the JSON editor, leave the schedule and dates alone. Replace only the timestamps in `observed`.
 
 ## Save and reload a node-cron schedule
 
@@ -49,6 +55,8 @@ npm start
 The build downloads SHA-256 pinned copies of the [BookingSpec development wheel](https://github.com/mailaustin37/bookingspec/releases/tag/v0.1.0.dev1) and tzdata 2026.6 on the first run. Rebuilds use the local cache. The tests compare the Pyodide results with the native CLI, then check controls, duplicate offsets, recurrences and invalid input. Open [the local preview](http://127.0.0.1:8774/) after starting the server. Use `python3 serve.py --port 0 --open` if that port is occupied.
 
 ## What the examples represent
+
+The [Agenda recordings](inputs/agenda.json) come from [c8b8168](https://github.com/agenda/agenda/blob/c8b8168db8dff821dba7cf651908cae706527d87/packages/agenda/src/utils/nextRunAt.ts#L146-L175). Each test froze the clock at 00:15 in Tokyo and asked for one next run on that date. We ran the same checks in four processes set to UTC, Asia/Tokyo, America/New_York and Europe/London. The three identical sets of results for each weekend share one entry called `reference`. The other entry is named for the server that changed clocks. The browser checks the report and email separately and measures the gap between their returned starts. The [original PR review](https://github.com/agenda/agenda/pull/1848#issuecomment-8179370385) includes the focused regression tests.
 
 The [node-cron recordings](inputs/node-cron.json) use the npm package called cron. For each expression, the first two lists come from [484cd86](https://github.com/kelektiv/node-cron/commit/484cd86619aafed58a0d44297710e274a75d1ce1) before and after converting CronTime to a string and parsing it again in UTC. The third comes from the same save and reload on [the author’s change](https://github.com/kelektiv/node-cron/commit/02db5dcd953762bac50b030c52cd0a3e02619706). Each capture asked for successive starts from 08:55 UTC on 4 January until 23:59 UTC on 10 January. The browser recalculates the differences with BookingSpec. It does not run cron or send reports.
 

@@ -14,10 +14,11 @@ Try **Load example**, then **Check schedule**. Tuesday 5 January is missing. Cho
 
 A date alone checks day coverage because BookingSpec assumes the scheduled time. Include actual times to catch early or late runs. [Supported formats and time zones](playground/README.md#paste-scheduled-dates) · [More complex schedules](#test-your-own-schedule)
 
-## Replay three scheduling bugs
+## Replay four scheduling bugs
 
 Try the [BookingSpec playground](https://mailaustin37.github.io/bookingspec/) without installing Python. The checker runs in your browser. You can download any case or replace the recorded starts with your own test data.
 
+- **[Agenda jobs](https://mailaustin37.github.io/bookingspec/#agenda)**. A report is due at 02:30 in Tokyo. At 03:30 a second job emails it. Switch the server from **New York** to **UTC** and watch Sunday’s gap go from zero to 60 minutes. [Why did two Tokyo jobs get the same start time?](articles/agenda-server-timezone.md)
 - **[node-cron schedules](https://mailaustin37.github.io/bookingspec/#node-cron)**. A report still runs on Monday at 09:00 after you save it. What happened to Tuesday? Compare **Reloaded** with **Author’s fix** to see all six missing runs return. [How a daily cron job became a Monday job](articles/node-cron-roundtrip.md)
 - **[APScheduler reminders](https://mailaustin37.github.io/bookingspec/#apscheduler)**. Choose **Add 24 hours**. All three reminders appear, but Sunday’s is an hour late. Switch to **Proposed fix** and compare the same starts in UTC. [Why did APScheduler skip Sunday’s 03:45 run?](articles/apscheduler-chatham.md)
 - **[Cal.diy slots](https://mailaustin37.github.io/bookingspec/#cal-diy)**. Select 18:45, then switch from **Original** to **Proposed fix**. Four appointments move inside working hours and the count stays the same. [20 slots expected, 20 returned. Four were wrong.](articles/cal-diy-appointments.md)

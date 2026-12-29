@@ -6,9 +6,14 @@ async function start() {
     fetch("./runtime/engine.zip").then((r) => r.arrayBuffer()),
   ]);
   const compare = connect(py, new Uint8Array(bytes));
-  self.onmessage = ({ data: { id, raw, dates } }) => {
+  self.onmessage = ({ data: { id, raw, dates, companion } }) => {
     try {
-      self.postMessage({ id, ...compare(raw, dates) });
+      const result = compare(raw, dates);
+      if (companion) {
+        result.companion = compare(companion);
+        if (result.companion.error) throw new Error("Invalid second schedule");
+      }
+      self.postMessage({ id, ...result });
     } catch {
       self.postMessage({ id, error: "The check failed. Reset the example or check your input." });
     }

@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { loadPyodide } from "pyodide";
 import { connect } from "../dist/engine.mjs";
 import { reminderCase, reminderDays } from "../dist/chatham.mjs";
+import { agendaPair, weekends } from "../dist/agenda.mjs";
 import { cronCase, cronWeek } from "../dist/node-cron.mjs";
 const run = connect(await loadPyodide(), new Uint8Array(readFileSync("dist/runtime/engine.zip")));
 const cases = JSON.parse(readFileSync("dist/recordings.json"));
@@ -257,5 +258,50 @@ test("Every valid Chatham start has a missing Sunday, a late control and a passi
       assert.equal(Date.parse(due) - Date.parse(days[0].expected.instant), 23 * 3600000);
     }
     assert.equal(original.observed.length, 2);
+  }
+});
+
+const agenda = JSON.parse(readFileSync("dist/agenda.json"));
+
+test("Tokyo's report and email coincide only on the host's clock-change Sunday", () => {
+  for (const [weekend, affected] of [["2027-03-14", "New York"], ["2027-03-28", "London"]]) {
+    for (const server of ["New York", "London", "UTC", "Tokyo"]) {
+      const { report, email } = agendaPair(agenda, weekend, server, "30");
+      const a = verify(report);
+      const b = verify(email);
+      assert.equal(a.report.observed_count, 3);
+      assert.equal(a.report.expected_count, 3);
+      assert.equal(b.report.ok, true);
+      assert.equal(a.report.ok, affected !== server);
+      const days = reminderDays(a.rows);
+      const emails = reminderDays(b.rows);
+      assert.equal(days[1].expected.local.slice(0, 10), weekend);
+      const gap = days.map(({ actual }, i) =>
+        (Date.parse(emails[i].actual.instant) - Date.parse(actual.instant)) / 60000);
+      assert.deepEqual(gap, [60, server === affected ? 0 : 60, 60]);
+      if (server === affected) {
+        assert.deepEqual(a.report.missing, [weekend === "2027-03-14" ? "2027-03-13T17:30:00Z" : "2027-03-27T16:30:00Z"]);
+        assert.deepEqual(a.report.unexpected, [emails[1].actual.instant]);
+      }
+    }
+  }
+});
+
+test("Each selectable Agenda minute has two complete recordings and one fixed Tokyo rule", () => {
+  for (const weekend of Object.keys(weekends)) {
+    const affected = weekend === "2027-03-14" ? "New York" : "London";
+    for (let i = 0; i < 60; i++) {
+      const minute = String(i).padStart(2, "0");
+      const reference = agendaPair(agenda, weekend, "UTC", minute);
+      const changed = agendaPair(agenda, weekend, affected, minute);
+      assert.deepEqual(changed.email, reference.email);
+      assert.deepEqual({ ...changed.report, observed: reference.report.observed }, reference.report);
+      assert.equal(run(JSON.stringify(reference.report)).report.ok, true);
+      assert.equal(run(JSON.stringify(changed.email)).report.ok, true);
+      const { report } = run(JSON.stringify(changed.report));
+      assert.deepEqual(report.missing, [reference.report.observed[1]]);
+      assert.deepEqual(report.unexpected, [changed.email.observed[1]]);
+      assert.equal(report.observed_count, 3);
+    }
   }
 });

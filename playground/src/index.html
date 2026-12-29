@@ -54,9 +54,10 @@
     </header>
     <main class="wrap">
       <div class="examples" role="group" aria-label="Recorded examples">
-        <a href="#cal-diy" id="calExample" aria-current="page">Cal.diy slots</a>
-        <a href="#apscheduler" id="apsExample">APScheduler reminders</a>
+        <a href="#cal-diy" id="calExample" aria-current="page">Cal.diy<span class="wide"> slots</span></a>
+        <a href="#apscheduler" id="apsExample">APScheduler<span class="wide"> reminders</span></a>
         <a href="#node-cron" id="cronExample">node-cron<span class="wide"> schedules</span></a>
+        <a href="#agenda" id="agendaExample">Agenda<span class="wide"> jobs</span></a>
       </div>
       <div class="intro">
         <div>
@@ -122,6 +123,28 @@
               <svg class="small"><use href="#down" /></svg>
             </label>
           </div>
+          <div id="agendaControls" hidden>
+            <div class="modes" role="group" aria-label="Server time zone">
+              <span>Server</span>
+              <button aria-pressed="true">New York</button>
+              <button aria-pressed="false">UTC</button>
+              <button aria-pressed="false">London</button>
+              <button aria-pressed="false">Tokyo</button>
+            </div>
+            <label class="pick">
+              <svg><use href="#cal" /></svg>
+              <select id="agendaDate" aria-label="Sunday in Tokyo">
+                <option value="2027-03-14">14 Mar 2027</option>
+                <option value="2027-03-28">28 Mar 2027</option>
+              </select>
+              <svg class="small"><use href="#down" /></svg>
+            </label>
+            <label class="pick">
+              <svg><use href="#clock" /></svg>
+              <select id="agendaMinute" aria-label="Report time in Tokyo"></select>
+              <svg class="small"><use href="#down" /></svg>
+            </label>
+          </div>
           <div id="custom" hidden><strong>Custom schedule</strong><span id="customname"></span></div>
           <button
             id="reset"
@@ -165,9 +188,14 @@
               </div>
             </div>
             <div id="daily" hidden>
-              <table aria-label="Daily reminder comparison">
+              <table id="dailyTable" aria-label="Daily reminder comparison">
                 <thead><tr id="days"></tr></thead>
-                <tbody><tr id="planned"></tr><tr id="returned"></tr></tbody>
+                <tbody>
+                  <tr id="planned"></tr>
+                  <tr id="returned"></tr>
+                  <tr id="emailRun" hidden></tr>
+                  <tr id="jobGap" hidden></tr>
+                </tbody>
               </table>
             </div>
             <div id="cronView" hidden>
@@ -215,7 +243,7 @@
         <div class="bar">
           <h2 id="head">What changed?</h2>
           <button class="linkbtn" id="download">
-            <svg><use href="#dl" /></svg>Download case
+            <svg><use href="#dl" /></svg><span id="downloadLabel">Download case</span>
           </button>
         </div>
         <p id="summaryText"></p>
@@ -252,6 +280,15 @@
             to load their recorded starts. BookingSpec runs locally in your browser and calculates the
             expected starts from the declared schedule. A match applies only to the selected case.
           </p>
+        </div>
+        <div id="agendaOrigin" hidden>
+          <p>These are separate requests for the next run at 00:15 in Tokyo on each day.
+            Each server ran the same <a href="https://github.com/agenda/agenda/blob/c8b8168db8dff821dba7cf651908cae706527d87/packages/agenda/src/utils/nextRunAt.ts#L146-L175">Agenda revision</a>.
+            The report and email are invented jobs. Nothing was sent.</p>
+          <p>BookingSpec checks both recordings against their own Tokyo schedules. The gap is the
+            time between the two returned starts. Switching the display to UTC only changes how
+            the times are shown. Download or edit the report to check it separately.
+            <a href="https://github.com/agenda/agenda/pull/1848#issuecomment-8179370385">Read the original review.</a></p>
         </div>
         <div id="cronOrigin" hidden>
           <p>
