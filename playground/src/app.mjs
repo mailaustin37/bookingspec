@@ -239,6 +239,8 @@ function render() {
   show("cronDates", job);
   show("cronRule", job);
   show("zones", !job && r.zone !== "UTC");
+  text("displayLabel", pair ? "Show in" : "Display times in");
+  show("displayLabel", pair);
   show("daily", aps || pair);
   show("dailyDetail", aps || pair);
   show("visual", cal);

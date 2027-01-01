@@ -124,12 +124,14 @@
             </label>
           </div>
           <div id="agendaControls" hidden>
-            <div class="modes" role="group" aria-label="Server time zone">
-              <span>Server</span>
-              <button aria-pressed="true">New York</button>
-              <button aria-pressed="false">UTC</button>
-              <button aria-pressed="false">London</button>
-              <button aria-pressed="false">Tokyo</button>
+            <div class="serverOptions" role="group" aria-labelledby="serverLabel">
+              <span class="zoneLabel" id="serverLabel">Run on</span>
+              <div class="modes">
+                <button aria-pressed="true">New York</button>
+                <button aria-pressed="false">UTC</button>
+                <button aria-pressed="false">London</button>
+                <button aria-pressed="false">Tokyo</button>
+              </div>
             </div>
             <label class="pick">
               <svg><use href="#cal" /></svg>
@@ -162,9 +164,12 @@
             <div class="paneltop">
               <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
               <span id="cronDates" hidden>4 to 10 January 2027 · UTC</span>
-              <div class="time" id="zones" role="group" aria-label="Display times in">
-                <button id="local" aria-pressed="true">New York</button
-                ><button id="utc" aria-pressed="false">UTC</button>
+              <div id="zones" role="group" aria-labelledby="displayLabel">
+                <span class="zoneLabel" id="displayLabel" hidden>Display times in</span>
+                <div class="time">
+                  <button id="local" aria-pressed="true">New York</button>
+                  <button id="utc" aria-pressed="false">UTC</button>
+                </div>
               </div>
             </div>
             <div id="visual">

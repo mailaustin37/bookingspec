@@ -4,7 +4,7 @@
 
 ## Change the server’s time zone for a Tokyo job
 
-[Why did two Tokyo jobs get the same start time?](../articles/agenda-server-timezone.md) follows a report and an email due an hour apart. Start on **14 Mar 2027** with the **New York** server. Switch the server to **UTC**. The hour returns. Try **28 Mar 2027** with **London** and choose any minute of the report’s hour. The email is always due an hour later. The Tokyo and UTC buttons inside the results panel only change the display.
+[Why did two Tokyo jobs get the same start time?](../articles/agenda-server-timezone.md) follows a report and an email due an hour apart. Start on **14 Mar 2027** with the **New York** server. Under **Show in**, switch from **Tokyo** to **UTC**. The times change but the gap stays at zero. Switch back to **Tokyo**, then choose **UTC** under **Run on**. The hour returns. Try **28 Mar 2027** with **London** and choose any minute of the report’s hour. The email is always due an hour later.
 
 **Download report case** saves the selected report’s three starts. To compare two servers in the JSON editor, leave the schedule and dates alone. Replace only the timestamps in `observed`.
 
@@ -44,7 +44,7 @@ The counter keeps aggregate totals by UTC day for up to 30 days. It does not col
 
 ## Rebuild
 
-Use Node.js 24 and Python 3.9 or later on macOS or Linux. From this directory run the following commands.
+Use Node.js 24 and Python 3.9 or later on macOS or Linux. The Agenda browser test uses Playwright with an installed copy of Google Chrome. From this directory run the following commands.
 
 ```sh
 npm ci --ignore-scripts

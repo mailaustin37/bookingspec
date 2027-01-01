@@ -8,7 +8,7 @@ I tried this on a proposed change to [Agenda](https://github.com/agenda/agenda),
 
 What puzzled me was the date. At 02:30 on Sunday in Tokyo, it was still 12:30 on Saturday in New York. The clocks there wouldn’t change until Sunday morning.
 
-[Replay the two Tokyo jobs](https://mailaustin37.github.io/bookingspec/#agenda). Under **Server**, switch from **New York** to **UTC** and watch the gap between the report and the email on Sunday.
+[Replay the two Tokyo jobs](https://mailaustin37.github.io/bookingspec/#agenda). Choose **UTC** under **Show in**. Both jobs move to Saturday evening, still zero minutes apart. Switch back to **Tokyo**, then choose **UTC** under **Run on**. The report now has an hour to finish.
 
 ## Whose clock skipped an hour?
 
